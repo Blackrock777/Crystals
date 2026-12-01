@@ -65,8 +65,6 @@ function resetResult() {
   byId('copy-feedback').hidden = true;
   byId('copy-fallback').hidden = true;
   byId('copy-fallback').value = '';
-  byId('pharmacist').hidden = true;
-  byId('ask-pharmacist').setAttribute('aria-expanded', 'false');
   reply = '';
   feedback('');
 }
@@ -185,7 +183,6 @@ function showResult(result, focus) {
     const { to, subject, body } = result.reportEmail;
     report.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   }
-  byId('pharmacist-note').value = result.pharmacistNote || '';
   reply = result.familyMessage;
   resultPanel.hidden = false;
   document.body.classList.add('has-result');
@@ -274,13 +271,6 @@ async function copyText(text, current) {
   return true;
 }
 
-byId('ask-pharmacist').addEventListener('click', event => {
-  const panel = byId('pharmacist');
-  panel.hidden = !panel.hidden;
-  event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
-  if (!panel.hidden) byId('pharmacist-note').focus();
-});
-byId('copy-pharmacist').addEventListener('click', () => void copyText(byId('pharmacist-note').value, revision));
 
 const textSize = byId('text-size');
 const setLarge = on => {
