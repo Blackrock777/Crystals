@@ -92,7 +92,8 @@ test('one engine combines medicine restrictions and seller evidence with separat
   assert.equal(warning.reportEmail, null);
   const offer = checkOffer({ ...sameSite, offerText: prescriptionOffer + ' Codice cliente 3123.' });
   assert.equal(offer.reportEmail.to, 'qualita.prodotti@pec.aifa.gov.it');
-  assert.ok(checkOffer({ ...sameSite, seller: 'farmaciapiana.test', badge: '' }).reportEmail, 'every red offers a report');
+  assert.equal(checkOffer({ ...sameSite, seller: 'farmaciapiana.test', badge: '' }).reportEmail, null, 'absence from the list alone prepares no report');
+  assert.ok(checkOffer({ ...sameSite, badge: entry('Q1') }).reportEmail, 'a copied logo does');
   assert.equal(checkOffer(sameSite).reportEmail, null);
   assert.doesNotMatch(offer.reportEmail.body + offer.familyMessage, /Codice cliente/);
   assert.match(offer.familyMessage, /porta|AIFA/);
@@ -263,4 +264,41 @@ test('names from a screenshot join the check, and a short question with a medici
   assert.notEqual(question.reason, 'Non abbiamo trovato niente da controllare');
   assert.equal(checkOffer({ seller: 'ciao', register: real, medicines }).verdict, 'info');
   assert.equal(checkOffer({ offerText: 'R3TA 10 mg 119 € for research use only', register: real, medicines }).verdict, 'red');
+});
+
+test('prescription status is decided per pack: AIC code, strength and pack size (AIFA data)', () => {
+  const real = require('../../dist/data/register.json');
+  const aic = require('../../dist/data/aic.json');
+  const listed = { seller: 'farmaciaitalia.it', badge: 'https://www.salute.gov.it/portale/temi/p2_6.jsp?VOLID=F14473' };
+  const run = input => checkOffer({ register: real, medicines, aic, ...input });
+  // A prescription-only pack of an otherwise mixed medicine, by its AIC code: red, even from a listed seller.
+  for (const input of [{ offerText: 'Paracetamolo 1000 mg 8 compresse AIC 041467109 a 3,90 €' }, { ...listed, offerText: 'Paracetamolo 1000 mg 8 compresse AIC 041467109 3,90 €' }]) {
+    const result = run(input);
+    assert.equal(result.verdict, 'red');
+    assert.match(result.checks[0].title, /041467109 si compra solo con la ricetta/);
+  }
+  // By strength and pack size.
+  assert.equal(run({ offerText: 'Paracetamolo 1000 mg 16 compresse 4,50 €' }).verdict, 'red');
+  assert.equal(run({ ...listed, offerText: 'Omeprazolo 40 mg 14 capsule 8 €' }).verdict, 'red');
+  assert.notEqual(run({ offerText: 'Paracetamolo 500 mg 20 compresse 3 €' }).verdict, 'red');
+  // Packs that exist both ways: never green, never red; the answer says to check the AIC code.
+  const unclear = run({ ...listed, offerText: 'Omeprazolo 20 mg 14 compresse 8 €' });
+  assert.equal(unclear.verdict, 'amber');
+  assert.match(unclear.action, /codice AIC/);
+  assert.match(run({ offerText: 'Paracetamolo 1000 mg 8 compresse 3,90 €' }).reason, /Alcune confezioni/);
+});
+
+test('two sellers in one message are not judged as one, and an old register copy never reports a site', () => {
+  const real = require('../../dist/data/register.json');
+  assert.equal(checkOffer({ seller: 'Compra su https://www.farmaciaitalia.it oppure su dimagrisci-subito.it', register: real, medicines }).error, 'multiple');
+  assert.equal(checkOffer({ seller: 'https://www.google.com/url?q=https://www.farmaciaitalia.it/', register: real, medicines }).verdict, 'green');
+  const old = { ...real, built: '2026-09-01' };
+  const stale = checkOffer({ seller: 'farmacia-appena-autorizzata.example', register: old, medicines });
+  assert.equal(stale.verdict, 'amber');
+  assert.equal(stale.reportEmail, null);
+  // A current copy: red, but absence alone does not prepare a report.
+  const missing = checkOffer({ seller: 'farmacia-appena-autorizzata.example', register: { ...real, built: new Date().toISOString().slice(0, 10) }, medicines });
+  assert.equal(missing.verdict, 'red');
+  assert.equal(missing.reportEmail, null);
+  assert.ok(checkOffer({ seller: 'farmacia-appena-autorizzata.example', offerText: 'Amoxicillina 1 g 12 compresse 19 €', register: real, medicines }).reportEmail);
 });

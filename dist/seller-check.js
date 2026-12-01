@@ -34,8 +34,8 @@ function loadSnapshot(name) {
       if (!response.ok) throw new Error('snapshot unavailable');
       return response.json();
     }).then(data => {
-      const valid = name === 'medicines'
-        ? Array.isArray(data?.names) && Array.isArray(data?.ingredients)
+      const valid = name === 'medicines' ? Array.isArray(data?.names) && Array.isArray(data?.ingredients)
+        : name === 'aic' ? Boolean(data?.products && typeof data.products === 'object')
         : Array.isArray(data?.entries) && data.entries.length > 0;
       if (!valid) throw new Error('empty snapshot');
       return data;
@@ -214,12 +214,15 @@ async function check(focus = true) {
     return;
   }
   feedback(t('form.checking'));
-  const [register, medicines] = await Promise.all([
+  // The per-pack AIC index (2 MB) loads only when the text carries a 9-digit pack code.
+  const hasAic = /(?<![\d.,])0\d{8}(?![\d.,])|A\.?\s?I\.?\s?C/i.test(input.seller + ' ' + input.offerText);
+  const [register, medicines, aic] = await Promise.all([
     initial.site ? loadSnapshot('register') : null,
-    initial.hasOffer ? loadSnapshot('medicines') : null
+    initial.hasOffer ? loadSnapshot('medicines') : null,
+    initial.hasOffer && hasAic ? loadSnapshot('aic') : null
   ]);
   if (current !== revision) return;
-  showResult(api.checkOffer({ ...input, register, medicines }), focus);
+  showResult(api.checkOffer({ ...input, register, medicines, aic }), focus);
 }
 
 form.addEventListener('submit', event => { event.preventDefault(); void check(); });

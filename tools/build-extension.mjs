@@ -50,7 +50,7 @@ function slimRegister(data) {
 function slimMedicines(data) {
   const row = r => r.slice(0, 4);
   const { holders, ...rest } = data;
-  return { ...rest, columns: data.columns.slice(0, 4), names: data.names.map(row), ingredients: data.ingredients.map(row) };
+  return { ...rest, columns: data.columns.slice(0, 4), names: data.names.map(row), ingredients: data.ingredients.map(row), strengths: data.strengths };
 }
 
 async function listFiles(dir) {
@@ -71,6 +71,7 @@ export async function build() {
   const medicines = JSON.parse(await readFile(join(root, 'dist/data/medicines.json'), 'utf8'));
   await writeFile(join(out, 'data/register.json'), JSON.stringify(slimRegister(register)));
   await writeFile(join(out, 'data/medicines.json'), JSON.stringify(slimMedicines(medicines)));
+  await cp(join(root, 'dist/data/aic.json'), join(out, 'data/aic.json'));
 
   // MV3 extension pages refuse inline scripts: fail the build rather than ship a dead page.
   const files = await listFiles(out);

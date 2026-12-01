@@ -81,6 +81,7 @@ function normalise(name) {
     .replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
+let lastAic = null;
 async function buildMedicines() {
   const rows = parseCsv(await download(AIFA_URL, 'aifa-confezioni-fornitura.csv'));
   const byName = new Map();
@@ -91,6 +92,18 @@ async function buildMedicines() {
     entry.classes.add(cls); if (atc) entry.atc.add(atc);
     if (holder) entry.holders.set(holder, (entry.holders.get(holder) || 0) + 1);
     map.set(key, entry);
+  };
+  // Prescription status is set per pack: paracetamol 1000 mg is prescription-only in a pack
+  // of 8 and not in other packs. strengths[ingredient][strength in mg][pack count or "*"]
+  // holds the classes of the single-substance packs, so an offer naming the strength and the
+  // pack size can be placed exactly.
+  const strengths = {};
+  // Exact prescription class of every authorised pack, by AIC code: { product: { pack: class } }.
+  const aic = {};
+  const addStrength = (ingredient, mg, count, cls) => {
+    const byMg = (strengths[ingredient] ??= {});
+    const byCount = (byMg[mg] ??= {});
+    for (const key of [String(count ?? '*'), '*']) (byCount[key] ??= new Set()).add(cls);
   };
   let used = 0;
   for (const row of rows) {
@@ -108,6 +121,17 @@ async function buildMedicines() {
       const key = normalise(ingredient.replace(SALTS, ''));
       if (key.split(' ').length <= 2) add(byIngredient, key, cls, ingredient.trim(), row.CODICE_ATC);
     }
+    if (/^\d{9}$/.test(row.CODICE_AIC)) (aic[row.CODICE_AIC.slice(0, 6)] ??= {})[row.CODICE_AIC.slice(6)] = cls;
+    const single = row.PA_ASSOCIATI.split(/[\/,]+/);
+    const dose = /^\s*([\d.,]+)\s*(MG|G|MCG|µG|MICROGRAMMI)\b/i.exec(row.DESCRIZIONE);
+    if (single.length === 1 && dose) {
+      const n = parseFloat(dose[1].replace(',', '.'));
+      const unit = dose[2].toUpperCase();
+      const mg = unit === 'G' ? n * 1000 : unit === 'MG' ? n : n / 1000;
+      const count = /-\s*(\d{1,4})\s+[A-Z]/i.exec(row.DESCRIZIONE)?.[1] ?? null;
+      const ingredientKey = normalise(single[0].replace(SALTS, ''));
+      if (Number.isFinite(mg) && ingredientKey) addStrength(ingredientKey, String(+mg.toFixed(4)), count, cls);
+    }
   }
   // Marketing-authorisation holder: the most frequent one for the name (parallel
   // importers also hold some packs). Stored as an index into a shared list.
@@ -124,6 +148,8 @@ async function buildMedicines() {
     if (h >= 0) row.push(h);
     return row;
   }).sort((a, b) => a[0] < b[0] ? -1 : 1);
+  lastAic = { source: 'AIFA · Banca dati farmaci (confezioni_fornitura.csv)', sourceUrl: AIFA_URL, licence: 'IODL 2.0',
+    built: new Date().toISOString().slice(0, 10), legend: 'class of each authorised pack by AIC code: products[first 6 digits][last 3 digits]', products: aic };
   return {
     source: 'AIFA · Banca dati farmaci (confezioni_fornitura.csv)',
     sourceUrl: AIFA_URL,
@@ -134,6 +160,9 @@ async function buildMedicines() {
     columns: ['key', 'name', 'classes', 'atc', 'holder'],
     names: pack(byName),
     ingredients: pack(byIngredient),
+    strengths: Object.fromEntries(Object.entries(strengths).map(([ingredient, byMg]) => [ingredient,
+      Object.fromEntries(Object.entries(byMg).map(([mg, byCount]) => [mg,
+        Object.fromEntries(Object.entries(byCount).map(([count, set]) => [count, strictness.filter(c => set.has(c)).join(',')]))]))])),
     holders
   };
 }
@@ -235,6 +264,8 @@ async function buildShortages() {
 await mkdir(out, { recursive: true });
 const medicines = await buildMedicines();
 await writeFile(join(out, 'medicines.json'), JSON.stringify(medicines));
+await writeFile(join(out, 'aic.json'), JSON.stringify(lastAic));
+console.log(`aic.json: ${Object.values(lastAic.products).reduce((n, p) => n + Object.keys(p).length, 0)} packs by AIC code`);
 console.log(`medicines.json: ${medicines.names.length} names, ${medicines.ingredients.length} ingredients from ${medicines.packagesUsed} packages`);
 if (process.argv.includes('--only-medicines')) process.exit(0);
 const { sellers, geo } = await buildSellers();
