@@ -1,0 +1,6 @@
+Do not load this folder in Chrome.
+
+This is the source. Build the extension and load the built folder:
+
+  npm run build:extension
+  chrome://extensions -> Developer mode -> Load unpacked -> choose build/extension

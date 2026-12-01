@@ -24,10 +24,6 @@
       <img class="brand-mark" src="./icon.svg" alt="" width="40" height="40">
       <span class="wordmark">Il Clic Giusto</span>
     </a>
-    <nav class="tabs-nav" data-i18n-aria="nav.label" aria-label="Sezioni">
-      <a href="./seller-check.html" aria-current="page" data-i18n="nav.check">Verifica</a>
-      <a href="./rules-practice/index.html" id="practice-link" data-i18n="nav.practice">Allenati</a>
-    </nav>
     <div class="bar-tools">
       <button type="button" class="lang" id="lang-switch" lang="en" data-i18n="nav.language">English</button>
       <button type="button" class="text-size" id="text-size" aria-pressed="false" data-i18n-title="nav.textSize" title="Testo più grande">A<span aria-hidden="true">+</span><span class="sr-only" data-i18n="nav.textSize">Testo più grande</span></button>
@@ -82,7 +78,7 @@
     <button type="button" class="link-button" id="reset-demo" hidden data-i18n="form.resetDemo">Torna alla verifica di un sito vero</button>
     <p id="input-feedback" class="input-error" role="status" hidden></p>
 
-    <div class="examples" id="examples">
+    <div class="examples" id="examples" hidden>
       <p class="examples-label" data-i18n="examples.title">Prova un esempio</p>
       <div class="chips" role="group" data-i18n-aria="examples.group" aria-label="Esempi">
         <button type="button" data-example="match" data-i18n="examples.match">Farmacia nell’elenco</button>
@@ -94,7 +90,7 @@
   </form>
 
   <section class="card verdict" id="seller-result" aria-labelledby="outcome-title" aria-live="polite" hidden>
-    <div class="verdict-head">
+    <div class="verdict-head" id="verdict-head">
       <span class="verdict-icon" aria-hidden="true"></span>
       <p class="verdict-label" id="verdict-label"></p>
     </div>

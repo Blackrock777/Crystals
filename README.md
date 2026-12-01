@@ -43,6 +43,21 @@ ANTHROPIC_API_KEY=sk-ant-... npm start      # then open http://localhost:8080
 
 On Render, set `ANTHROPIC_API_KEY` in the service's environment. Results never show trade names, only active ingredients: a test runs 300 real trade names through the check and fails if any appears.
 
+## Set up on a new laptop
+
+```bash
+git clone https://github.com/Blackrock777/Crystals.git && cd Crystals
+npm --prefix server ci                 # Node 20+; once
+npm run build:extension                # writes build/extension
+npm start                              # web app on http://localhost:8080
+```
+
+In Chrome: `chrome://extensions` → Developer mode → **Load unpacked** → choose **`build/extension`**. Not the `extension/` folder: that is the source, it has no `manifest.json` and Chrome refuses it on purpose.
+
+**Screenshots on another laptop** need a vision model wherever the server runs. Either open the web app served by the Mac that runs Ollama (`http://<that Mac's IP>:8080`, same Wi-Fi; on macOS allow incoming connections if asked), or install Ollama there too, or use a free OpenRouter key. Without any of these, screenshots are read by text recognition.
+
+For presentations, made-up examples are at `seller-check.html?demo`.
+
 ## Chrome extension
 
 ```bash

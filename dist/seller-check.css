@@ -207,3 +207,38 @@ body.captured .how { display: none; }
 .welcome { display: grid; gap: 20px; padding: 28px 0 40px; max-width: 720px; }
 .eyebrow { margin: 0 0 6px; font-size: .8rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cross-dark); }
 .welcome .card h2 { font-size: 1.3rem; margin-bottom: 12px; }
+
+/* ---- The answer comes first ---------------------------------------------------
+   After a check (web) or a right-click (extension) the result is the first thing on
+   the page, full width; the form follows for a new check. */
+body.has-result .verdict, body.captured .verdict { grid-column: 1 / -1; grid-row: 1; }
+body.has-result .hero { display: none; }
+@media (min-width: 900px) {
+  body.has-result .ask, body.captured .ask { grid-column: 1 / -1; grid-row: 2; max-width: 720px; }
+  body.has-result .how { grid-row: 3; }
+}
+
+/* ---- Red: impossible to miss ----------------------------------------------------
+   A solid red banner, white bold capitals, like an emergency card. It pulses three
+   times, slowly (well under three flashes a second), then stays solid: no endless
+   blinking, and no motion at all for people who turn motion off. */
+.verdict[data-verdict="red"] { border: 3px solid var(--red); border-top-width: 3px; padding-top: 0; overflow: hidden; }
+.verdict[data-verdict="red"] .verdict-head {
+  display: flex; width: calc(100% + 44px); margin: 0 -22px; padding: 16px 22px; border-radius: 0;
+  background: var(--red); gap: 14px;
+}
+.verdict[data-verdict="red"] .verdict-icon { width: 40px; height: 40px; background: #fff; color: var(--red); font-size: 1.25rem; }
+.verdict[data-verdict="red"] .verdict-label { color: #fff; font-size: clamp(1.35rem, 3.6vw, 1.9rem); font-weight: 700; letter-spacing: .06em; }
+.verdict[data-verdict="red"] h2 { color: var(--red); }
+@media (prefers-color-scheme: dark) {
+  .verdict[data-verdict="red"] .verdict-head { background: #c8102e; }
+  .verdict[data-verdict="red"] .verdict-icon { color: #c8102e; }
+  .verdict[data-verdict="red"] h2 { color: #ff8a93; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .verdict[data-verdict="red"] .verdict-head { animation: alarm 1.2s ease-in-out 3; }
+  @keyframes alarm {
+    0%, 100% { box-shadow: inset 0 0 0 0 rgb(255 255 255 / 0); filter: none; }
+    50% { box-shadow: inset 0 0 0 6px rgb(255 255 255 / .55); filter: brightness(1.18); }
+  }
+}
