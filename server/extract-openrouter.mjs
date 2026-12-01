@@ -37,16 +37,17 @@ export function parseJsonLoose(text) {
   return JSON.parse(s.slice(start, end + 1));
 }
 
-export async function extractFactsOpenRouter(input, { apiKey, model, referer, fetchImpl = fetch } = {}) {
+// Also used for a local model (Ollama, LM Studio): any OpenAI-compatible endpoint, with no key.
+export async function extractFactsOpenRouter(input, { apiKey, model, referer, url = OPENROUTER_URL, timeoutMs = 60000, fetchImpl = fetch } = {}) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res;
   try {
-    res = await fetchImpl(OPENROUTER_URL, {
+    res = await fetchImpl(url, {
       method: 'POST',
       signal: controller.signal,
       headers: {
-        authorization: `Bearer ${apiKey}`,
+        ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
         'content-type': 'application/json',
         'x-title': 'Secondo Clic',
         ...(referer ? { 'http-referer': referer } : {})

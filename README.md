@@ -23,7 +23,19 @@ On the web app, **Carica lo screenshot di un annuncio** takes a screenshot from 
 2. Without an AI key, the server's own text recognition reads it (`server/ocr.mjs`); without a server, text recognition runs on the device.
 3. What was read goes into the form, where the person can see and correct it, and then through the same official checks as a pasted message. The model never decides the colour.
 
-The image is sent to the server only to read it and is not stored. To turn on the AI reader, start the server with a key:
+**Free and local (recommended):** run a vision model on the same computer with [Ollama](https://ollama.com). No key, no cost, works offline, and the screenshot never leaves the machine.
+
+```bash
+brew install ollama && ollama serve          # leave running in its own terminal
+ollama pull qwen2.5vl:7b                     # about 6 GB, good at reading text in images
+VISION_LOCAL_MODEL=qwen2.5vl:7b npm start    # then open http://localhost:8080
+```
+
+Smaller and faster: `qwen2.5vl:3b` or `gemma3:4b`. Any OpenAI-compatible local server works with `VISION_LOCAL_URL` (default `http://localhost:11434/v1`).
+
+**Free in the cloud:** `OPENROUTER_API_KEY=... OPENROUTER_MODEL=<a vision model id ending in :free> npm start`. Free models are rate-limited and may log what they receive, so use made-up screenshots.
+
+**Claude:** the image is sent to the server only to read it and is not stored. Start the server with a key:
 
 ```bash
 ANTHROPIC_API_KEY=sk-ant-... npm start      # then open http://localhost:8080

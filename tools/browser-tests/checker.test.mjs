@@ -474,7 +474,7 @@ test('a screenshot is read by the AI reader, checked by the official rules, and 
     await page.setInputFiles('#shot-input', join(root, '..', 'tools', 'test-fixtures', 'ocr', 'chat-papa-mounjaro.png'));
     await page.waitForSelector('#seller-result:not([hidden])', { timeout: 20000 });
     assert.equal(bodies[0].mediaType, 'image/jpeg');
-    assert.match(await page.locator('#shot-status').textContent(), /letto dall’AI/);
+    assert.match(await page.locator('#shot-status').textContent(), /letto dall’AI \(Claude\)/);
     assert.equal(await page.inputValue('#seller'), 'dimagrisci-subito.example');
     assert.match(await page.inputValue('#offer-text'), /spedizione discreta/);
     assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');

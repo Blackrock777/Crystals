@@ -458,8 +458,8 @@ async function readScreenshot(file) {
   const body = { image: data, mediaType: 'image/jpeg' };
   if (/^https?:$/.test(location.protocol)) {
     try {
-      const { facts } = await postJson('./api/extract', body, 60000);
-      if (facts) return { facts, by: 'ai' };
+      const { facts, provider, model } = await postJson('./api/extract', body, 130000);
+      if (facts) return { facts, by: 'ai', provider, model };
     } catch { /* no AI reader on this server: try text recognition */ }
     try {
       const { facts } = await postJson('./api/ocr', body, 60000);
@@ -493,9 +493,10 @@ byId('shot-input').addEventListener('change', async event => {
   resetResult();
   shotStatus(t('shot.reading'));
   try {
-    const { facts, by } = await readScreenshot(file);
+    const { facts, by, provider, model } = await readScreenshot(file);
     if (facts.relevant === false || !applyFacts(facts)) { shotStatus(t('shot.nothing')); return; }
-    shotStatus(by === 'ai' ? t('shot.readAi') + ' ' + t('shot.privacy') : t('shot.readOcr'));
+    const name = provider === 'claude' ? 'Claude' : String(model || 'AI').split(/[:/]/).slice(-2).join(' ');
+    shotStatus(by === 'ai' ? t('shot.readAi', { model: name }) + ' ' + t(provider === 'local' ? 'shot.privacyLocal' : 'shot.privacy') : t('shot.readOcr'));
     await check(true);
   } catch {
     shotStatus(t('shot.error'));

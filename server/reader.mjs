@@ -1,4 +1,6 @@
 // Chooses how screenshots are read, from the server's environment:
+//   0. a local vision model, free and offline, when VISION_LOCAL_MODEL is set (Ollama by
+//      default: VISION_LOCAL_URL=http://localhost:11434/v1). The image never leaves the machine;
 //   1. Claude, when ANTHROPIC_API_KEY (or ANTHROPIC_AUTH_TOKEN) is set;
 //   2. an OpenRouter vision model, when OPENROUTER_API_KEY and OPENROUTER_MODEL are set
 //      (free models available);
@@ -8,6 +10,11 @@ import { extractFacts, MODEL as CLAUDE_MODEL } from './extract.mjs';
 import { extractFactsOpenRouter } from './extract-openrouter.mjs';
 
 export function createReader(env = process.env, { fetchImpl } = {}) {
+  if (env.VISION_LOCAL_MODEL) {
+    const base = (env.VISION_LOCAL_URL || 'http://localhost:11434/v1').replace(/\/+$/, '');
+    const options = { model: env.VISION_LOCAL_MODEL, url: base + '/chat/completions', timeoutMs: 120000, fetchImpl };
+    return { provider: 'local', model: env.VISION_LOCAL_MODEL, read: input => extractFactsOpenRouter(input, options) };
+  }
   if (env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN) {
     const client = new Anthropic();
     return { provider: 'claude', model: CLAUDE_MODEL, read: input => extractFacts(client, input) };

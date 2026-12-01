@@ -142,3 +142,21 @@ test('the page text keeps the footer, where the VAT number usually is', () => {
   const html = '<body>' + '<p>prodotto</p>'.repeat(4000) + '<footer>P.IVA 17104311000</footer></body>';
   assert.match(analyseHtml(html, 'https://farmacialibia.it/').text, /17104311000/);
 });
+
+test('a local vision model (Ollama) is used without a key, and reads through the same facts contract', async () => {
+  const { createReader } = await import('./reader.mjs');
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, headers: init.headers, body: JSON.parse(init.body) });
+    return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: '```json\n{"is_relevant":true,"transcript":"Penna 5 mg senza ricetta 89 € www.dimagrisci-subito.example","domains":["www.dimagrisci-subito.example"],"products":["tirzepatide"],"phrases":[{"type":"noRx","quote":"senza ricetta"}],"vat":[],"channel":"social","seller_name":"","price":"89 €"}\n```' } }] }) };
+  };
+  const reader = createReader({ VISION_LOCAL_MODEL: 'qwen2.5vl:7b' }, { fetchImpl });
+  assert.equal(reader.provider, 'local');
+  const facts = await reader.read({ data: 'aGVsbG8=', mediaType: 'image/png' });
+  assert.equal(calls[0].url, 'http://localhost:11434/v1/chat/completions');
+  assert.equal(calls[0].headers.authorization, undefined);
+  assert.equal(calls[0].body.model, 'qwen2.5vl:7b');
+  assert.deepEqual(facts.domains, ['dimagrisci-subito.example']);
+  assert.deepEqual(facts.products, ['tirzepatide']);
+  assert.equal(facts.phrases.noRx, 'senza ricetta');
+});
