@@ -103,11 +103,11 @@ function showSiteEvidence(result) {
   const [firstEntry] = result.entryHosts;
   const badgeDiffers = result.badgeState === 'different' && result.entryHosts.length === 1;
   const checkedHost = result.openedHost || result.host;
-  const rows = [evidenceRow('Indirizzo nel messaggio', result.host, {
+  const rows = [evidenceRow(capture ? 'Sito controllato' : 'Indirizzo ricevuto', result.host, {
     address: true, compareWith: result.destinationChanged ? result.openedHost : badgeDiffers ? firstEntry : null
   })];
-  if (result.openedHost) {
-    rows.push(evidenceRow('Indirizzo aperto', result.openedHost, {
+  if (result.openedHost && result.destinationChanged) {
+    rows.push(evidenceRow('Indirizzo che si è aperto', result.openedHost, {
       address: true, compareWith: result.destinationChanged ? result.host : badgeDiffers ? firstEntry : null
     }));
   }
