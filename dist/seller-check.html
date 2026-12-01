@@ -4,99 +4,94 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#f5efe6">
+  <meta name="theme-color" content="#0f3b2e">
   <title data-i18n-doc="page.title">Il Clic Giusto · Verifica prima di comprare</title>
   <link rel="icon" href="./icon.svg">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="preload" href="./fonts/jost-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/titillium-web-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./seller-check.css">
   <script defer src="./i18n.js"></script>
+  <script defer src="./ledwall.js"></script>
   <script defer src="./vendor/tldts-7.6.3.umd.js"></script>
   <script defer src="./engine.js"></script>
   <script defer src="./seller-evidence.js"></script>
   <script defer src="./seller-check.js"></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l13 7.5-5.6 1.4 3.4 6-2.6 1.5-3.4-6L5 17.5z" fill="currentColor"/></symbol>
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
-  <symbol id="i-star" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 7.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z" fill="currentColor"/></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor"/></symbol>
-  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z M5 17a3 3 0 0 1 3-3h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 3.5h3l1.5 4-2 1.3a10 10 0 0 0 5.7 5.7l1.3-2 4 1.5v3A2 2 0 0 1 18.4 19 15 15 0 0 1 5 5.6 2 2 0 0 1 7 3.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4" stroke="currentColor" stroke-width="1.8"/></symbol>
-  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4h11l-2 4 2 4H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
-  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
-  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
-  <symbol id="i-cross" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-</svg>
-
 <header class="bar">
   <div class="wrap bar-inner">
     <a class="brand" href="./seller-check.html">
-      <span class="brand-mark" aria-hidden="true"><svg><use href="#i-cursor"/></svg></span>
-      <span class="wordmark">clic<span class="sr-only"> </span><b>giusto</b></span>
+      <img class="brand-mark" src="./icon.svg" alt="" width="40" height="40">
+      <span class="wordmark">Il Clic Giusto</span>
     </a>
+    <nav class="tabs-nav" data-i18n-aria="nav.label" aria-label="Sezioni">
+      <a href="./seller-check.html" aria-current="page" data-i18n="nav.check">Verifica</a>
+      <a href="./rules-practice/index.html" id="practice-link" data-i18n="nav.practice">Allenati</a>
+    </nav>
     <div class="bar-tools">
-      <button type="button" class="pill-btn lang" id="lang-switch" lang="en" data-i18n="nav.language">English</button>
-      <button type="button" class="round-btn text-size" id="text-size" aria-pressed="false" data-i18n-title="nav.textSize" title="Testo più grande">A<span aria-hidden="true">+</span><span class="sr-only" data-i18n="nav.textSize">Testo più grande</span></button>
+      <button type="button" class="lang" id="lang-switch" lang="en" data-i18n="nav.language">English</button>
+      <button type="button" class="text-size" id="text-size" aria-pressed="false" data-i18n-title="nav.textSize" title="Testo più grande">A<span aria-hidden="true">+</span><span class="sr-only" data-i18n="nav.textSize">Testo più grande</span></button>
     </div>
   </div>
 </header>
 
-<main class="wrap stack" id="main">
+<div class="wall wall-hero" id="sign-wall" aria-hidden="true"><canvas id="sign"></canvas></div>
+
+<main class="wrap page" id="main">
   <section class="hero" id="hero">
-    <h1 data-i18n="hero.title">Fai il clic giusto.</h1>
-    <p class="lead" data-i18n="hero.lead">Incolla il link o il messaggio che hai ricevuto. Lo controlliamo con l’elenco del Ministero della Salute e la banca dati AIFA, qui sul tuo dispositivo.</p>
+    <h1 data-i18n="hero.title">Un farmaco online? Prima, il clic giusto.</h1>
+    <p class="lead" data-i18n="hero.lead">Incolla il messaggio o il link, oppure carica lo screenshot dell’annuncio. Ti diciamo cosa fare, con i dati ufficiali di AIFA e del Ministero della Salute.</p>
+    <ul class="points">
+      <li data-i18n="points.1">Stai per comprare? Ti diciamo se il sito è autorizzato, con le fonti ufficiali.</li>
+      <li data-i18n="points.2">Hai visto un annuncio? Carica lo screenshot: l’AI legge, le regole decidono.</li>
+      <li data-i18n="points.3">Qualcosa non va? Ti aiutiamo ad avvisare la famiglia, il farmacista e AIFA.</li>
+    </ul>
   </section>
 
-  <form class="ask" id="seller-form" novalidate>
+  <form class="card ask" id="seller-form" novalidate>
+    <h2 data-i18n="form.title">Cosa ti hanno mandato?</h2>
     <p class="mode-note" id="mode-note" hidden></p>
-    <label class="sr-only" for="seller" data-i18n="form.seller">Link o messaggio ricevuto</label>
-    <div class="search">
-      <svg class="search-icon" aria-hidden="true"><use href="#i-link"/></svg>
-      <textarea id="seller" rows="2" maxlength="2400" autocomplete="off" spellcheck="false" data-i18n-placeholder="form.sellerPlaceholder" placeholder="Incolla un link o un messaggio"></textarea>
-      <button class="go" type="submit"><span data-i18n="form.submit">Verifica</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
-    </div>
-    <div class="shot-row" id="shot-row">
-      <label class="shot-btn" for="shot-input"><svg aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="shot.button">Carica lo screenshot di un annuncio</span></label>
+    <label class="field-label" for="seller" data-i18n="form.seller">Link o testo del messaggio</label>
+    <textarea id="seller" rows="4" maxlength="2400" autocomplete="off" spellcheck="false" data-i18n-placeholder="form.sellerPlaceholder" placeholder="Es. «Penna dimagrante senza ricetta, scrivimi su Telegram…», oppure il link di un sito"></textarea>
+
+    <div class="upload" id="shot-row">
       <input type="file" id="shot-input" accept="image/*" class="sr-only">
-      <p class="note shot-note" data-i18n="shot.hint">Da Instagram, TikTok o WhatsApp: l’AI legge il testo, le regole ufficiali decidono.</p>
+      <label for="shot-input">
+        <strong data-i18n="shot.button">Carica uno screenshot o una foto</strong>
+        <span data-i18n="shot.hint">Chat, annuncio o sito: l’AI legge il testo, le regole ufficiali decidono.</span>
+      </label>
     </div>
     <p class="mode-note shot-status" id="shot-status" role="status" hidden></p>
-    <div class="more">
-      <details id="offer-field">
-        <summary data-i18n="form.offerToggle">Aggiungi il testo dell’offerta</summary>
-        <label class="field-label" for="offer-text" data-i18n="form.offer">Testo dell’offerta</label>
-        <textarea id="offer-text" maxlength="12000" rows="3" autocomplete="off" spellcheck="false"></textarea>
-      </details>
-      <details id="extra-addresses">
-        <summary data-i18n="form.moreToggle">Hai aperto il sito? Aggiungi più dettagli</summary>
-        <label class="field-label" for="opened" data-i18n="form.opened">Indirizzo nella barra del browser</label>
-        <input id="opened" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="opened-hint">
-        <p class="note" id="opened-hint" data-i18n="form.openedHint">Se il link ti ha portato su un altro sito, incolla qui l’indirizzo che vedi in alto.</p>
-        <label class="field-label" for="badge" data-i18n="form.badge">Link del logo europeo</label>
-        <input id="badge" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="badge-hint">
-        <p class="note" id="badge-hint" data-i18n="form.badgeHint">Sul sito, tieni premuto sul logo con la croce verde e la bandiera italiana e copia il collegamento.</p>
-      </details>
-    </div>
+
+    <details id="offer-field">
+      <summary data-i18n="form.offerToggle">Aggiungi il testo dell’offerta</summary>
+      <label class="field-label" for="offer-text" data-i18n="form.offer">Testo dell’offerta</label>
+      <textarea id="offer-text" maxlength="12000" rows="3" autocomplete="off" spellcheck="false"></textarea>
+    </details>
+    <details id="extra-addresses">
+      <summary data-i18n="form.moreToggle">Hai aperto il sito? Aggiungi più dettagli</summary>
+      <label class="field-label" for="opened" data-i18n="form.opened">Indirizzo nella barra del browser</label>
+      <input id="opened" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="opened-hint">
+      <p class="note" id="opened-hint" data-i18n="form.openedHint">Se il link ti ha portato su un altro sito, incolla qui l’indirizzo che vedi in alto.</p>
+      <label class="field-label" for="badge" data-i18n="form.badge">Link del logo europeo</label>
+      <input id="badge" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="badge-hint">
+      <p class="note" id="badge-hint" data-i18n="form.badgeHint">Sul sito, tieni premuto sul logo con la croce verde e la bandiera italiana e copia il collegamento.</p>
+    </details>
+
+    <button class="submit" type="submit" data-i18n="form.submit">Verifica</button>
     <button type="button" class="link-button" id="reset-demo" hidden data-i18n="form.resetDemo">Torna alla verifica di un sito vero</button>
     <p id="input-feedback" class="input-error" role="status" hidden></p>
+
+    <div class="examples" id="examples">
+      <p class="examples-label" data-i18n="examples.title">Prova un esempio</p>
+      <div class="chips" role="group" data-i18n-aria="examples.group" aria-label="Esempi">
+        <button type="button" data-example="match" data-i18n="examples.match">Farmacia nell’elenco</button>
+        <button type="button" data-example="different" data-i18n="examples.different">Logo copiato</button>
+        <button type="button" data-example="missing" data-i18n="examples.missing">Sito fuori elenco</button>
+        <button type="button" data-example="redirected" data-i18n="examples.redirected">Il link apre un altro sito</button>
+      </div>
+    </div>
   </form>
-
-  <ol class="how" aria-label="Come funziona" data-i18n-aria="how.title">
-    <li data-i18n="how.1">Incolla il link o il messaggio, oppure fai clic destro su un sito.</li>
-    <li data-i18n="how.2">Lo confrontiamo con l’elenco ufficiale del Ministero della Salute e con la banca dati AIFA.</li>
-    <li data-i18n="how.3">Ti diciamo con parole semplici se puoi fidarti e cosa fare adesso.</li>
-  </ol>
-
-  <nav class="tiles" data-i18n-aria="tiles.label" aria-label="Scorciatoie">
-    <a class="tile" href="#examples" id="tile-examples"><span class="tile-icon lime" aria-hidden="true"><svg><use href="#i-star"/></svg></span><span data-i18n="tiles.examples">Esempi</span></a>
-    <a class="tile" href="./rules-practice/index.html" id="practice-link"><span class="tile-icon mint" aria-hidden="true"><svg><use href="#i-play"/></svg></span><span data-i18n="tiles.practice">Allenati</span></a>
-    <a class="tile" href="https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/" target="_blank" rel="noopener noreferrer"><span class="tile-icon aqua" aria-hidden="true"><svg><use href="#i-book"/></svg></span><span data-i18n="tiles.register">Elenco</span></a>
-    <a class="tile" href="tel:112"><span class="tile-icon rose" aria-hidden="true"><svg><use href="#i-phone"/></svg></span><span data-i18n="tiles.emergency">112</span></a>
-  </nav>
 
   <section class="card verdict" id="seller-result" aria-labelledby="outcome-title" aria-live="polite" hidden>
     <div class="verdict-head">
@@ -106,12 +101,12 @@
     <h2 id="outcome-title" tabindex="-1"></h2>
     <p class="verdict-action" id="outcome-detail"></p>
     <p class="danger" id="danger" hidden></p>
-    <button type="button" class="listen" id="listen" hidden><svg aria-hidden="true"><use href="#i-sound"/></svg><span data-i18n="actions.listen">Ascolta</span></button>
+    <button type="button" class="listen" id="listen" hidden><span aria-hidden="true">🔊</span> <span data-i18n="actions.listen">Ascolta</span></button>
 
     <div class="buttons" role="group" data-i18n-aria="actions.group" aria-label="Cosa fare adesso">
-      <button type="button" class="action primary" id="copy-reply"><svg aria-hidden="true"><use href="#i-share"/></svg><span data-i18n="actions.family">Manda alla famiglia</span></button>
-      <a class="action danger" id="report-email" hidden><svg aria-hidden="true"><use href="#i-flag"/></svg><span data-i18n="actions.report">Segnala ad AIFA</span></a>
-      <button type="button" class="action" id="ask-pharmacist" aria-expanded="false" aria-controls="pharmacist"><svg aria-hidden="true"><use href="#i-cross"/></svg><span data-i18n="actions.pharmacist">Chiedi al farmacista</span></button>
+      <button type="button" class="action primary" id="copy-reply"><span data-i18n="actions.family">Manda alla famiglia</span></button>
+      <a class="action danger-btn" id="report-email" hidden><span data-i18n="actions.report">Segnala ad AIFA</span></a>
+      <button type="button" class="action" id="ask-pharmacist" aria-expanded="false" aria-controls="pharmacist"><span data-i18n="actions.pharmacist">Chiedi al farmacista</span></button>
     </div>
     <p id="copy-feedback" class="note" role="status" hidden></p>
     <textarea id="copy-fallback" rows="5" data-i18n-aria="copy.label" aria-label="Messaggio da copiare" hidden readonly></textarea>
@@ -119,7 +114,7 @@
     <div class="pharmacist" id="pharmacist" hidden>
       <p class="note" data-i18n="pharmacist.intro">Mostra o invia questo messaggio al tuo farmacista. Puoi modificarlo.</p>
       <textarea id="pharmacist-note" rows="6" data-i18n-aria="pharmacist.label" aria-label="Messaggio per il farmacista"></textarea>
-      <button type="button" class="pill-btn" id="copy-pharmacist" data-i18n="pharmacist.copy">Copia il messaggio</button>
+      <button type="button" class="chip-btn" id="copy-pharmacist" data-i18n="pharmacist.copy">Copia il messaggio</button>
     </div>
 
     <section class="section" aria-labelledby="why-title">
@@ -140,23 +135,29 @@
     </div>
   </section>
 
-  <details class="card examples" id="examples">
-    <summary><span data-i18n="examples.title">Prova con un esempio inventato</span></summary>
-    <div class="tabs" role="group" data-i18n-aria="examples.group" aria-label="Esempi">
-      <button type="button" data-example="match" data-i18n="examples.match">Farmacia nell’elenco</button>
-      <button type="button" data-example="different" data-i18n="examples.different">Logo copiato</button>
-      <button type="button" data-example="missing" data-i18n="examples.missing">Sito fuori elenco</button>
-      <button type="button" data-example="redirected" data-i18n="examples.redirected">Il link apre un altro sito</button>
+  <section class="how" id="how" aria-labelledby="how-title">
+    <h2 id="how-title" data-i18n="how.title">Come decide Il Clic Giusto</h2>
+    <div class="how-cols">
+      <div><h3 data-i18n="how.readTitle">1 · Legge.</h3><p data-i18n="how.read">Dal testo, dallo screenshot (con un modello di AI o con il riconoscimento del testo) e dal sito: indirizzi, medicinali, frasi tipiche.</p></div>
+      <div><h3 data-i18n="how.compareTitle">2 · Confronta.</h3><p data-i18n="how.compare">Con l’elenco del Ministero della Salute delle farmacie autorizzate online, la banca dati AIFA e il logo comune europeo.</p></div>
+      <div><h3 data-i18n="how.explainTitle">3 · Spiega.</h3><p data-i18n="how.explain">Regole fisse e trasparenti, ognuna con la sua fonte. Nessun verdetto inventato da un modello.</p></div>
     </div>
-  </details>
+    <p class="data-line" data-i18n="how.data">Dati: Ministero della Salute, 1.467 siti autorizzati alla vendita online (agg. 29/11/2026) · AIFA, banca dati dei medicinali (agg. 01/12/2026). Il controllo avviene sul tuo dispositivo.</p>
+  </section>
 </main>
 
-<footer class="wrap foot">
-  <div class="sos">
-    <span class="sos-num" aria-hidden="true">112</span>
-    <p><span data-i18n-tel="foot.sos">Stai male dopo aver preso un medicinale? Chiama il <a href="tel:112">112</a>.</span><br><span data-i18n="foot.ask">Per ogni dubbio, chiedi al farmacista o al medico.</span></p>
+<footer class="foot">
+  <div class="wrap">
+    <div class="sos">
+      <span class="sos-num" aria-hidden="true">112</span>
+      <p><span data-i18n-tel="foot.sos">Stai male dopo aver preso un medicinale? Chiama il <a href="tel:112">112</a>.</span><br><span data-i18n="foot.ask">Per ogni dubbio, chiedi al farmacista o al medico.</span></p>
+    </div>
+    <p class="fine" data-i18n="foot.fine">Il Clic Giusto non dà consigli medici e non sostituisce il farmacista. Fonti: Ministero della Salute, AIFA (IODL 2.0).</p>
+    <p class="foot-links">
+      <a href="https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/" target="_blank" rel="noopener noreferrer" data-i18n="foot.register">Elenco ufficiale dei venditori online</a>
+      <a href="https://www.aifa.gov.it/it/contrasto-al-crimine-farmaceutico" target="_blank" rel="noopener noreferrer" data-i18n="foot.crime">AIFA · Crimine farmaceutico</a>
+    </p>
   </div>
-  <p class="fine" data-i18n="foot.fine">Il Clic Giusto non dà consigli medici e non sostituisce il farmacista. Fonti: Ministero della Salute, AIFA (IODL 2.0).</p>
 </footer>
 </body>
 </html>

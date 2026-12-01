@@ -50,7 +50,8 @@ test('right-click targets become the right check', () => {
 
 test('the package holds only the check, with no holders, VAT numbers or inline scripts', async () => {
   const { files, bytes, out } = await build();
-  assert.ok(bytes < 2.5e6, `package is ${bytes} bytes`);
+  // The per-pack AIC index (2 MB) is the largest file; OCR, server and legacy pages stay out.
+  assert.ok(bytes < 4.5e6, `package is ${bytes} bytes`);
   for (const forbidden of [/^server\//, /^ocr\//, /checker/, /packs\.json/, /sellers\.json/, /pharmacies-geo/, /shortages/, /telegram/]) {
     assert.ok(!files.some(f => forbidden.test(f)), String(forbidden));
   }
