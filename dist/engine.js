@@ -492,6 +492,7 @@
     return weak;
   }
   const entryUrl = code => `https://www.salute.gov.it/LogoCommercioElettronico/CercaSitoEComm?useMode=getDettaglio&VOLID=${encodeURIComponent(code)}`;
+  const entryCodes = entry => entry?.codes?.length ? entry.codes : entry?.code ? [entry.code] : [];
   const entrySource = entry => entry?.code ? { label: T(`Ministero della Salute · Scheda ${entry.code}`, `Ministry of Health · Entry ${entry.code}`), url: entryUrl(entry.code) } : 'directory';
 
   // ---- Checks --------------------------------------------------------------
@@ -794,17 +795,16 @@
       try { const u = new URL(page.logoHref); logoPath = u.pathname + u.search; } catch {}
       const toMinistry = page.logoHref && /(^|\.)salute\.gov\.it$/.test(page.logoHost || '');
       const volid = ((logoPath.match(/VOLID=([A-Z0-9]+)/i) || [])[1] || '').toUpperCase();
-      const codesOf = e => e.codes || (e.code ? [e.code] : []);
       if (toMinistry && /^\/?(index\.html?|portale\/?(home\.html)?|new\/?(it\/?)?)?$/i.test(logoPath)) {
         add('logo', 'warn',
           T('Il logo porta alla home del Ministero, non alla scheda del venditore', 'The logo links to the Ministry home page, not to the seller’s entry'),
           T('Il logo autentico apre la scheda del venditore nell’elenco ufficiale. Un link generico a salute.gov.it è facile da copiare e non prova nulla.',
             'The genuine logo opens the seller’s own entry on the official list. A generic link to salute.gov.it is easy to copy and proves nothing.'),
           'logo');
-      } else if (toMinistry && volid && !ownEntries.some(e => codesOf(e).some(c => volid === c.toUpperCase())) &&
-                 (ownEntries.length || register?.entries?.some(e => codesOf(e).some(c => volid === c.toUpperCase())))) {
+      } else if (toMinistry && volid && !ownEntries.some(e => entryCodes(e).some(c => volid === c.toUpperCase())) &&
+                 (ownEntries.length || register?.entries?.some(e => entryCodes(e).some(c => volid === c.toUpperCase())))) {
         // A related site can share a seller without sharing its listed address.
-        const linked = register?.entries?.find(e => codesOf(e).some(c => volid === c.toUpperCase()));
+        const linked = register?.entries?.find(e => entryCodes(e).some(c => volid === c.toUpperCase()));
         const related = linked && page.host && sharesRegisteredDomain(page.host, linked.domain);
         add('logo', 'warn',
           related ? T('Il logo UE apre la voce di un altro indirizzo', 'The EU logo opens the entry for a different address')
@@ -812,7 +812,7 @@
           T(`Il logo rimanda alla scheda ${linked ? linked.code + ' (' + linked.domain + ')' : 'di un altro soggetto'}, non a quella di ${page.host}.`,
             `The logo points to entry ${linked ? linked.code + ' (' + linked.domain + ')' : 'of someone else'}, not to ${page.host}’s own.`),
           'logo');
-      } else if (toMinistry && ownEntries.some(e => codesOf(e).some(c => volid === c.toUpperCase()))) {
+      } else if (toMinistry && ownEntries.some(e => entryCodes(e).some(c => volid === c.toUpperCase()))) {
         add('logo', 'pass',
           T('Il logo UE apre la scheda ufficiale di questo sito', 'The EU logo opens this site’s own official entry'),
           T(`Il link porta alla scheda del Ministero di ${page.host}: è il comportamento del logo autentico.`,
@@ -1254,7 +1254,7 @@
   }
 
   const FOREIGN_SIGNS = FOREIGN.map(([re]) => re);
-  const api = { analyse, checkPack, wantsPack, FOREIGN_SIGNS, findAic, findExpiry, pharmacistNote, packLookup, registerEntry, lookalike, core, distinctive, findDomains, findSpoofs, punyDecode, findVat, validVat, findPhrases, findProducts, editDistance, sameBusiness, SOURCES, HIGH_RISK, UNAUTHORISED };
+  const api = { analyse, checkPack, wantsPack, FOREIGN_SIGNS, findAic, findExpiry, pharmacistNote, packLookup, registerEntry, entryCodes, entryUrl, lookalike, core, distinctive, findDomains, findSpoofs, punyDecode, findVat, validVat, findPhrases, findProducts, editDistance, sameBusiness, SOURCES, HIGH_RISK, UNAUTHORISED };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SecondoClic = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

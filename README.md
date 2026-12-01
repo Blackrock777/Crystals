@@ -2,11 +2,17 @@
 
 Crystals starts from an existing Secondo Clic rehearsal. The code and assets in the initial import predate this repository.
 
-Secondo Clic helps a family check the website in a forwarded medicine offer. Start with a fictional message, compare its address with a simulated Ministry register entry, then copy a reply or prepare a note for a pharmacist.
+Secondo Clic checks the website in a forwarded medicine offer. Paste a link to compare its exact address with the dated Ministry snapshot. If a page has already opened, add its address from the browser bar. Add the link behind the pharmacy’s EU logo to see which address its record covers. The card puts the addresses together and offers a reply with the official directory link.
+
+## Phone and Chrome
+
+Serve the app from this folder with `python3 -m http.server -d dist 8080`. Open [the checker](http://localhost:8080/) and choose **Prova un esempio con un sito inventato** for the four demo cases. The examples can also run from the local `dist/seller-check.html` file. A real lookup uses the bundled registry when served over HTTP or opened inside the extension. The card shows the snapshot date. Use the current Ministry entry before buying.
+
+To try the Chrome extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select this project’s `dist` folder. On an open web page, use the toolbar button or right-click and choose **Verifica farmacia con Secondo Clic**. Chrome reads the address of the open page and a possible badge link when you ask. If you received a different link, paste it into the first field for comparison. On a link, the same menu checks the selected address without opening the seller. A missing or ambiguous badge stays unverified and can be added manually. The extension sends the address to its own local result page. [Chrome’s temporary tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab)
 
 ## Beautiful Hack rehearsal · 1 December 2026
 
-Open `dist/rules-practice/index.html` directly in a browser. The exercise works offline, including its Italian read-aloud results. The site homepage opens the same exercise. The [one-minute rehearsal guide](docs/beautiful-hack-rehearsal.md) covers the four cases and links to the organizer’s rules.
+Open `dist/rules-practice/index.html` directly in a browser. The exercise works offline, including its Italian read-aloud results. The site homepage links to the exercise. The [one-minute rehearsal guide](docs/beautiful-hack-rehearsal.md) covers the four cases and links to the organizer’s rules.
 
 For the short demo, choose **Sito simile**, open the seller’s claim, then open the simulated register and compare the two addresses. The result explains which address the entry covers and offers a reply to the person who forwarded it. For a real seller, use the [Ministry’s official directory](https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/).
 

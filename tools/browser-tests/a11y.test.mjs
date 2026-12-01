@@ -58,7 +58,11 @@ test('metodo.html: no serious or critical axe violations', async () => {
   assert.deepEqual(await audit('/metodo.html?lang=it', { waitFor: '.tile strong' }), []);
 });
 
-test('the default rehearsal and its result have no serious or critical axe violations', async () => {
-  assert.deepEqual(await audit('/', { waitFor: '#show-register' }), []);
-  assert.deepEqual(await audit('/', { waitFor: '#show-register', click: '#show-register' }), []);
+test('the rehearsal and its result have no serious or critical axe violations', async () => {
+  assert.deepEqual(await audit('/rules-practice/index.html', { waitFor: '#show-register' }), []);
+  assert.deepEqual(await audit('/rules-practice/index.html', { waitFor: '#show-register', click: '#show-register' }), []);
+});
+
+test('the seller checker has no serious or critical axe violations', async () => {
+  assert.deepEqual(await audit('/', { waitFor: '#seller-form' }), []);
 });

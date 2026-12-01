@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Secondo Clic · Prova di verifica</title>
+  <title>Secondo Clic · Verifica il sito</title>
   <script>
     // Keep older shared checks working at the previous URL.
     const params = new URLSearchParams(location.search);
     const shared = ['title', 'text', 'url', 'q'].some(key => params.get(key)?.trim());
-    location.replace(shared ? './checker.html' + location.search : './rules-practice/index.html');
+    location.replace(shared ? './checker.html' + location.search : './seller-check.html');
   </script>
 </head>
 <body>
   <main>
     <h1>Secondo Clic</h1>
-    <p><a href="./rules-practice/index.html">Apri l’esercitazione</a></p>
+    <p><a href="./seller-check.html">Apri la verifica</a></p>
   </main>
 </body>
 </html>

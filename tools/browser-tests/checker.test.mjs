@@ -164,18 +164,67 @@ test('a research substance shows a professional handoff without study or sponsor
   await page.close();
 });
 
-test('the default route opens the fictional rehearsal without calling the checker API', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-  const apiCalls = [];
-  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) apiCalls.push(request.url()); });
+test('the mobile checker shows a wrong badge entry and copies its evidence without contacting the seller', async () => {
+  const page = await browser.newPage({ viewport: { width: 320, height: 812 } });
+  const requests = [];
+  page.on('request', request => requests.push(new URL(request.url())));
   await page.goto(base);
-  await page.waitForURL('**/rules-practice/index.html');
-  await page.click('#show-register');
-  assert.match(await page.locator('#result-detail').textContent(), /indirizzo/i);
-  assert.match(await page.locator('a[href="tel:112"]').textContent(), /^112$/);
-  assert.doesNotMatch(await page.locator('main').textContent(), /Lilly|Mounjaro|Zepbound/);
-  assert.deepEqual(apiCalls, []);
+  await page.waitForURL('**/seller-check.html');
+  await page.locator('.examples summary').click();
+  await page.getByRole('button', { name: 'Logo con un altro indirizzo' }).click();
+  assert.match(await page.locator('#outcome-title').textContent(), /scheda di un altro sito/);
+  assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
+  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
+  await page.click('#copy-reply');
+  const reply = await page.locator('#copy-fallback').inputValue();
+  assert.match(reply, /farmacia-porto\[\.\]example/);
+  assert.match(reply, /farmacia-porta\[\.\]example/);
+  assert.match(reply, /https:\/\/www\.salute\.gov\.it\//);
+  await page.getByRole('button', { name: 'Indirizzi uguali' }).click();
+  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'match');
+  assert.equal(await page.locator('#copy-fallback').isHidden(), true);
+  await page.getByRole('button', { name: 'Si apre un sito diverso' }).click();
+  assert.equal(await page.locator('#outcome-title').textContent(), 'Si è aperto un altro sito');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+  assert.deepEqual(await page.locator('#seller-evidence .evidence-address').allTextContents(), [
+    'farmacia-ponte.example', 'farmacia-porta.example', 'farmacia-porta.example'
+  ]);
+  await page.click('#copy-reply');
+  assert.match(await page.locator('#copy-fallback').inputValue(), /L’indirizzo che si è aperto è farmacia-porta\[\.\]example/);
+  await page.getByRole('button', { name: 'Voce non trovata' }).click();
+  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+  await page.click('#reset-demo');
+  await page.fill('#seller', 'Puoi guardare https://www.efarma.com/esempio?');
+  await page.getByRole('button', { name: 'Verifica indirizzo' }).click();
+  await page.waitForSelector('#seller-result');
+  assert.match(await page.locator('#outcome-title').textContent(), /compare nella copia/);
+  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+  assert.match(await page.locator('#source-note').textContent(), /copia del 29\/11\/2026/);
+  assert.match(await page.locator('#official-entry').getAttribute('href'), /VOLID=C014624/);
+  await page.fill('#seller', 'https://farmacia-ponte.example oppure https://farmacia-luna.example');
+  await page.getByRole('button', { name: 'Verifica indirizzo' }).click();
+  assert.match(await page.locator('#input-feedback').textContent(), /più siti/);
+  assert.equal(await page.locator('#seller-result').isHidden(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+  assert.ok(requests.every(url => url.origin === base && !url.pathname.startsWith('/api/')));
   await page.close();
+});
+
+test('the mobile result passes its evidence to the native share sheet on supported browsers', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 812 } });
+  try {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
+      window.sharedForTest = data.text;
+    } }));
+    await page.goto(`${base}/seller-check.html`);
+    await page.locator('.examples summary').click();
+    await page.getByRole('button', { name: 'Logo con un altro indirizzo' }).click();
+    await page.getByRole('button', { name: 'Condividi la risposta' }).click();
+    const text = await page.evaluate(() => window.sharedForTest);
+    assert.match(text, /farmacia-porto\[\.\]example.*farmacia-porta\[\.\]example/);
+    assert.match(text, /https:\/\/www\.salute\.gov\.it\//);
+  } finally { await page.close(); }
 });
 
 test('metodo.html renders the measured numbers, the rules with sources and a working bookmarklet, in both languages', async () => {

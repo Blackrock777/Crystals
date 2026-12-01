@@ -34,7 +34,7 @@ For a quick pilot, give the case to five first-time participants without coachin
 | 9 · No changes to medication | The exercise gives no treatment, dosing, continuation or stopping instructions. |
 | 10 · Official or synthetic data | The four examples are fictional. The paste box accepts fictional addresses for local comparison. The exercise uses local files and links to official sources for real checks. |
 
-The homepage opens this exercise. The separate research checker at `/checker.html` has the dated Ministry snapshot across all 21 regions and autonomous provinces and can use configured screenshot readers. Its four outcomes depend on the simulated authority record. Payment wording, urgency and the seller’s own statement are educational context. A real pasted address receives a link to the Ministry directory without a seller verdict.
+The homepage links to this exercise. The separate research checker at `/checker.html` has the dated Ministry snapshot across all 21 regions and autonomous provinces and can use configured screenshot readers. Its four outcomes depend on the simulated authority record. Payment wording, urgency and the seller’s own statement are educational context. A real pasted address receives a link to the Ministry directory without a seller verdict.
 
 ## Event-day build order
 
