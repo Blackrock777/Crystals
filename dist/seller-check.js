@@ -185,6 +185,7 @@ function showResult(result, focus) {
   byId('pharmacist-note').value = result.pharmacistNote || '';
   reply = result.familyMessage;
   resultPanel.hidden = false;
+  document.body.classList.add('has-result');
   feedback('');
   if (focus) {
     byId('outcome-title').focus();

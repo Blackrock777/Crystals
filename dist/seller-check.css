@@ -9,29 +9,29 @@
 }
 :root {
   color-scheme: light;
-  --bg: #eef1f2;
-  --card: #ffffff;
-  --ink: #1e3138;
-  --muted: #4c5e65;
-  --line: #e3e8ea;
-  --petrol: #2f6473;
-  --petrol-ink: #ffffff;
-  --teal: #1d6c7d;
-  --teal-soft: #5bb3c8;
-  --soft: #e7f1f3;
-  --red: #b93a33;
-  --red-soft: #fbe4e2;
-  --amber: #9a5f0c;
-  --amber-soft: #fbefd9;
-  --green: #2a7350;
-  --green-soft: #dff2e7;
-  --lime: #edf5d6; --lime-ink: #557019;
-  --mint: #dcf1e3; --mint-ink: #2a7350;
-  --aqua: #d8f0f1; --aqua-ink: #22686f;
-  --rose: #f8dfdf; --rose-ink: #a83b35;
+  --bg: #f5efe6;
+  --card: #fffaf3;
+  --ink: #2d2520;
+  --muted: #65584f;
+  --line: #ebe1d4;
+  --petrol: #2e5b4f;
+  --petrol-ink: #fffaf3;
+  --teal: #9a4b2b;
+  --teal-soft: #c46a45;
+  --soft: #f1e7da;
+  --red: #b23b2a;
+  --red-soft: #f9e0d8;
+  --amber: #93590b;
+  --amber-soft: #f8ead0;
+  --green: #346f45;
+  --green-soft: #e1efdf;
+  --lime: #f8ecc7; --lime-ink: #7a5a12;
+  --mint: #e2eedc; --mint-ink: #3f6b3a;
+  --aqua: #fbe3d3; --aqua-ink: #9a4b2b;
+  --rose: #f6dcdc; --rose-ink: #a3403a;
   --focus: #1f6fd1;
-  --shadow: 0 1px 2px rgb(30 49 56 / 5%), 0 10px 30px rgb(30 49 56 / 6%);
-  --radius: 24px;
+  --shadow: 0 1px 2px rgb(60 40 20 / 5%), 0 10px 30px rgb(60 40 20 / 7%);
+  --radius: 26px;
   --sans: "Jost", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font: 400 18px/1.55 var(--sans);
   color: var(--ink);
@@ -40,12 +40,12 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #0f1517; --card: #182125; --ink: #e6eef0; --muted: #9db0b6; --line: #27343a;
-    --petrol: #7cc6d6; --petrol-ink: #0c1a1e; --teal: #7fd1e3; --teal-soft: #7fd1e3; --soft: #1c2d33;
-    --red: #ff8f86; --red-soft: #3a1f1d; --amber: #f3bb5b; --amber-soft: #392c14;
-    --green: #74d3a3; --green-soft: #183327;
-    --lime: #2a3319; --lime-ink: #c4e27f; --mint: #183327; --mint-ink: #8fe0b5;
-    --aqua: #173236; --aqua-ink: #8fdbe4; --rose: #3a2021; --rose-ink: #ffaaa3;
+    --bg: #1a1613; --card: #241e1a; --ink: #f3ebe2; --muted: #c2b4a7; --line: #3a312a;
+    --petrol: #9fd3bd; --petrol-ink: #14201b; --teal: #f2a883; --teal-soft: #f2a883; --soft: #2f2722;
+    --red: #ff9a86; --red-soft: #3d221c; --amber: #f2c26a; --amber-soft: #3a2d15;
+    --green: #9fd8a8; --green-soft: #1e3122;
+    --lime: #3a3117; --lime-ink: #f2d98a; --mint: #233421; --mint-ink: #b5dca5;
+    --aqua: #3d2a1f; --aqua-ink: #f6b892; --rose: #3d2324; --rose-ink: #ffb1aa;
     --focus: #8ab4ff; --shadow: none;
   }
 }
@@ -68,7 +68,7 @@ button { font: inherit; }
 .bar-inner { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 12px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
 .brand-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: #fff;
-  background: linear-gradient(145deg, #3d7c8c, #2a5866); box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%); }
+  background: linear-gradient(145deg, #3c7463, #24493f); box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%); }
 .brand-mark svg { width: 22px; height: 22px; }
 .wordmark { font-size: 1.55rem; font-weight: 600; letter-spacing: -.02em; color: var(--petrol); }
 .wordmark b { font-weight: 600; color: var(--teal); }
@@ -226,4 +226,13 @@ body.captured .verdict { order: -1; }
 .stack-tight h2 { font-size: 1.4rem; margin-bottom: 12px; }
 .stack-tight .action { width: 100%; margin-top: 8px; }
 .eyebrow { margin: 0 0 6px; font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--teal); }
-@media (prefers-color-scheme: dark) { .wordmark { color: var(--ink); } }
+
+
+/* How it works: three plain steps on the first screen */
+.how { display: grid; gap: 10px; margin: 2px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.how li { display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--card); border-radius: 18px; box-shadow: var(--shadow); font-size: .95rem; }
+.how li::before { counter-increment: step; content: counter(step); flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--soft); color: var(--teal); font-weight: 600; }
+body.captured .how, body.has-result .how { display: none; }
+/* After a check, the answer sits right under the input; shortcuts move below it. */
+body.has-result .tiles { order: 5; }
+body.has-result .examples { order: 6; }
