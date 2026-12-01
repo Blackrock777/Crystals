@@ -134,7 +134,8 @@ function showSiteEvidence(result) {
   const opened = result.destinationChanged && result.listing !== 'unavailable';
   const listing = t(opened ? (result.listing === 'listed' ? 'listing.openedListed' : 'listing.openedMissing') : 'listing.' + result.listing);
   rows.push(evidenceRow(authority, listing));
-  rows.push(evidenceRow(t('row.logo'), badgeNote(result.badgeState)));
+  // The logo row only when there was a logo to look at.
+  if (result.badgeState !== 'notProvided') rows.push(evidenceRow(t('row.logo'), badgeNote(result.badgeState)));
   evidence.replaceChildren(...rows);
 }
 
@@ -356,4 +357,13 @@ window.addEventListener('clic-lang', () => {
   if (demo) modeNote(t('examples.note'));
   else showCaptureNote();
   if (!resultPanel.hidden) void check(false);
+});
+
+// The Examples tile opens the examples card.
+byId('tile-examples').addEventListener('click', event => {
+  event.preventDefault();
+  const examples = byId('examples');
+  examples.open = true;
+  examples.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  examples.querySelector('summary').focus();
 });

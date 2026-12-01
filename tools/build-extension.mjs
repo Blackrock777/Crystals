@@ -27,6 +27,8 @@ export const FILES = [
   ['dist/icon.svg', 'icon.svg'],
   ['dist/manifest.webmanifest', 'manifest.webmanifest'],
   ['dist/vendor', 'vendor'],
+  ['dist/fonts/jost-latin-wght-normal.woff2', 'fonts/jost-latin-wght-normal.woff2'],
+  ['dist/fonts/LICENSE-jost.txt', 'fonts/LICENSE-jost.txt'],
   ['dist/rules-practice', 'rules-practice'],
   ['LICENSE', 'LICENSE'],
   ['NOTICE.md', 'NOTICE.md']

@@ -203,8 +203,8 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   await page.fill('#seller', 'Puoi guardare https://www.efarma.com/esempio?');
   await page.getByRole('button', { name: 'Verifica', exact: true }).click();
   await page.waitForSelector('#seller-result');
-  assert.match(await page.locator('#outcome-title').textContent(), /nell’elenco\. Il logo non è verificato/);
-  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
+  assert.equal(await page.locator('#outcome-title').textContent(), 'Il sito è nell’elenco del Ministero');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'green');
   assert.match(await page.locator('#source-note').textContent(), /aggiornato al 29\/11\/2026/);
   assert.match(await page.locator('#official-entry').getAttribute('href'), /VOLID=C014624/);
   await page.fill('#seller', 'https://farmacia-ponte.example oppure https://farmacia-luna.example');
@@ -447,5 +447,14 @@ test('the check switches between Italian and English and redoes the shown result
     assert.equal(await page.locator('h1').textContent(), 'Make the right click.', 'the choice is remembered');
     await page.click('#lang-switch');
     assert.equal(await page.locator('h1').textContent(), 'Fai il clic giusto.');
+  } finally { await page.close(); }
+});
+
+test('the emergency line reads "Chiama il 112." with a working tel: link', async () => {
+  const page = await browser.newPage({ locale: 'it-IT' });
+  try {
+    await page.goto(`${base}/seller-check.html`);
+    assert.match(await page.locator('[data-i18n-tel]').textContent(), /Chiama il 112\.$/);
+    assert.equal(await page.locator('[data-i18n-tel] a').getAttribute('href'), 'tel:112');
   } finally { await page.close(); }
 });

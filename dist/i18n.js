@@ -28,7 +28,12 @@
       'signals.title': 'Segnali da notare',
       'signals.note': 'Sono indizi tipici delle offerte irregolari. Da soli non decidono l’esito.',
       'form.seller': 'Link o messaggio ricevuto',
-      'form.sellerPlaceholder': 'Es. un link a una farmacia online o il testo di un annuncio',
+      'form.sellerPlaceholder': 'Incolla un link o un messaggio',
+      'tiles.label': 'Scorciatoie',
+      'tiles.examples': 'Esempi',
+      'tiles.practice': 'Allenati',
+      'tiles.register': 'Elenco',
+      'tiles.emergency': '112',
       'form.offerToggle': 'Aggiungi il testo dell’offerta',
       'form.offer': 'Testo dell’offerta',
       'form.moreToggle': 'Hai aperto il sito? Aggiungi più dettagli',
@@ -135,7 +140,12 @@
       'signals.title': 'Signs to notice',
       'signals.note': 'These are typical of irregular offers. On their own they do not decide the result.',
       'form.seller': 'Link or message you received',
-      'form.sellerPlaceholder': 'E.g. a link to an online pharmacy or the text of an ad',
+      'form.sellerPlaceholder': 'Paste a link or a message',
+      'tiles.label': 'Shortcuts',
+      'tiles.examples': 'Examples',
+      'tiles.practice': 'Practice',
+      'tiles.register': 'Register',
+      'tiles.emergency': '112',
       'form.offerToggle': 'Add the text of the offer',
       'form.offer': 'Text of the offer',
       'form.moreToggle': 'Opened the site? Add more details',
@@ -231,9 +241,9 @@
   }
   let lang = root.document ? initial() : 'it';
 
+  const raw = key => STRINGS[lang][key] ?? STRINGS.it[key] ?? key;
   function t(key, vars = {}) {
-    const text = STRINGS[lang][key] ?? STRINGS.it[key] ?? key;
-    return text.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+    return raw(key).replace(/\{(\w+)\}/g, (match, name) => vars[name] ?? match);
   }
 
   function apply(scope = root.document) {
@@ -244,7 +254,7 @@
     for (const el of scope.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle);
     // "{112}" becomes a tel: link, built as nodes rather than markup.
     for (const el of scope.querySelectorAll('[data-i18n-tel]')) {
-      const [before, after] = t(el.dataset.i18nTel).split('{112}');
+      const [before, after] = raw(el.dataset.i18nTel).split('{112}');
       const link = scope.createElement('a');
       link.href = 'tel:112';
       link.textContent = '112';
