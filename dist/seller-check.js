@@ -370,15 +370,6 @@ window.addEventListener('clic-lang', () => {
   if (!resultPanel.hidden) void check(false);
 });
 
-// The Examples tile opens the examples card.
-byId('tile-examples').addEventListener('click', event => {
-  event.preventDefault();
-  const examples = byId('examples');
-  examples.open = true;
-  examples.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  examples.querySelector('summary').focus();
-});
-
 // ---- Read aloud ----------------------------------------------------------------
 function stopSpeaking() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -504,3 +495,16 @@ byId('shot-input').addEventListener('change', async event => {
 });
 // Inside the extension there is no server to read images with.
 if (location.protocol === 'chrome-extension:') byId('shot-row').hidden = true;
+
+// ---- The LED pharmacy sign -------------------------------------------------------
+function drawSign() {
+  const wall = byId('sign-wall');
+  if (!wall || typeof window.LedWall !== 'function') return;
+  const canvas = document.createElement('canvas');
+  wall.replaceChildren(canvas);
+  const small = wall.clientWidth < 640;
+  const messages = t('sign.messages').split('|').map(text => ({ text, color: '#2ee583' }));
+  window.LedWall(canvas, { mode: 'marquee', dot: small ? 6 : 9, gap: small ? 2 : 3, messages });
+}
+drawSign();
+window.addEventListener('clic-lang', drawSign);

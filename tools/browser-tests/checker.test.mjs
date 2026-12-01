@@ -173,7 +173,6 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   page.on('request', request => requests.push(new URL(request.url())));
   await page.goto(base);
   await page.waitForURL('**/seller-check.html');
-  await page.locator('.examples summary').click();
   await page.getByRole('button', { name: 'Logo copiato' }).click();
   assert.match(await page.locator('#outcome-title').textContent(), /copiato da un’altra farmacia/);
   assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
@@ -223,7 +222,6 @@ test('the mobile result passes its evidence to the native share sheet on support
       window.sharedForTest = data.text;
     } }));
     await page.goto(`${base}/seller-check.html`);
-    await page.locator('.examples summary').click();
     await page.getByRole('button', { name: 'Logo copiato' }).click();
     await page.getByRole('button', { name: 'Manda alla famiglia' }).click();
     const text = await page.evaluate(() => window.sharedForTest);
@@ -444,9 +442,9 @@ test('the check switches between Italian and English and redoes the shown result
     assert.equal(await page.getByRole('button', { name: 'Send to family' }).count(), 1);
     assert.equal(await page.locator('#lang-switch').textContent(), 'Italiano');
     await page.reload();
-    assert.equal(await page.locator('h1').textContent(), 'Make the right click.', 'the choice is remembered');
+    assert.equal(await page.locator('h1').textContent(), 'Medicine online? First, the right click.', 'the choice is remembered');
     await page.click('#lang-switch');
-    assert.equal(await page.locator('h1').textContent(), 'Fai il clic giusto.');
+    assert.equal(await page.locator('h1').textContent(), 'Un farmaco online? Prima, il clic giusto.');
   } finally { await page.close(); }
 });
 
