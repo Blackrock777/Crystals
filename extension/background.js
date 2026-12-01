@@ -10,7 +10,7 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: MENU_ID,
-      title: 'Verifica con il clic giusto',
+      title: chrome.i18n.getMessage('menuTitle') || 'Verifica con il clic giusto',
       contexts: ['page', 'link', 'selection', 'image'],
       documentUrlPatterns: ['http://*/*', 'https://*/*']
     }, () => void chrome.runtime.lastError);

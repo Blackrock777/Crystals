@@ -17,6 +17,8 @@ export const FILES = [
   ['extension/welcome.html', 'welcome.html'],
   ['extension/welcome.js', 'welcome.js'],
   ['extension/icons', 'icons'],
+  ['extension/_locales', '_locales'],
+  ['dist/i18n.js', 'i18n.js'],
   ['dist/seller-check.html', 'seller-check.html'],
   ['dist/seller-check.css', 'seller-check.css'],
   ['dist/seller-check.js', 'seller-check.js'],

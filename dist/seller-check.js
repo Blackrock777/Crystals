@@ -2,6 +2,8 @@
 'use strict';
 
 const api = window.SecondoClicSeller;
+const i18n = window.ClicI18n;
+const t = (key, vars) => i18n.t(key, vars);
 const byId = id => document.getElementById(id);
 const form = byId('seller-form');
 const seller = byId('seller');
@@ -14,6 +16,14 @@ const snapshots = new Map();
 let demo = false;
 let capture = false;
 let reply = '';
+let captureNote = null;
+
+// The note above the form after a right-click, in the current language.
+function showCaptureNote() {
+  if (!captureNote) return;
+  const source = ['badge', 'link', 'image', 'selection', 'ambiguous', 'page', 'hiddenAddress'].includes(captureNote.source) ? captureNote.source : 'page';
+  modeNote(t('capture.' + source) + (captureNote.pageHost ? ' ' + t('capture.pageHost', { host: captureNote.pageHost }) : ''));
+}
 
 function loadSnapshot(name) {
   if (!snapshots.has(name)) {
@@ -83,15 +93,7 @@ function evidenceRow(label, value, { address = false, compareWith } = {}) {
   return row;
 }
 
-const badgeNotes = {
-  matching: 'Il link del logo identifica la scheda dell’indirizzo controllato.',
-  different: 'Il link del logo identifica una scheda con un altro indirizzo.',
-  notProvided: 'Link del logo non fornito.',
-  invalid: 'Il link del logo non è leggibile.',
-  otherSource: 'Il logo non porta al sito del Ministero.',
-  noEntry: 'Il link non identifica una scheda precisa.',
-  unknownEntry: 'La scheda indicata non è stata trovata nei dati disponibili.'
-};
+const badgeNote = state => t('badge.' + state);
 
 function showSiteEvidence(result) {
   const evidence = byId('seller-evidence');
@@ -103,29 +105,29 @@ function showSiteEvidence(result) {
   const [firstEntry] = result.entryHosts;
   const badgeDiffers = result.badgeState === 'different' && result.entryHosts.length === 1;
   const checkedHost = result.openedHost || result.host;
-  const rows = [evidenceRow(capture ? 'Sito controllato' : 'Indirizzo ricevuto', result.host, {
+  const rows = [evidenceRow(t(capture ? 'row.checkedSite' : 'row.received'), result.host, {
     address: true, compareWith: result.destinationChanged ? result.openedHost : badgeDiffers ? firstEntry : null
   })];
   if (result.openedHost && result.destinationChanged) {
-    rows.push(evidenceRow('Indirizzo che si è aperto', result.openedHost, {
+    rows.push(evidenceRow(t('row.opened'), result.openedHost, {
       address: true, compareWith: result.destinationChanged ? result.host : badgeDiffers ? firstEntry : null
     }));
   }
   if (result.entryHosts.length) {
-    rows.push(evidenceRow('Indirizzo nella scheda del logo', result.entryHosts.join(', '), {
+    rows.push(evidenceRow(t('row.badgeEntry'), result.entryHosts.join(', '), {
       address: true, compareWith: badgeDiffers ? checkedHost : null
     }));
   } else if (result.badgeHost) {
-    rows.push(evidenceRow('Sito a cui punta il link del logo', result.badgeHost, { address: true }));
+    rows.push(evidenceRow(t('row.badgeHost'), result.badgeHost, { address: true }));
   }
-  if (result.similar && !result.entryHosts.includes(result.similar.domain)) rows.push(evidenceRow('Farmacia autorizzata con un nome simile', result.similar.domain, {
+  if (result.similar && !result.entryHosts.includes(result.similar.domain)) rows.push(evidenceRow(t('row.similar'), result.similar.domain, {
     address: true, compareWith: checkedHost
   }));
-  const authority = demo ? 'Registro simulato' : 'Elenco del Ministero';
-  const registration = { listed: 'Indirizzo presente', missing: 'Indirizzo non trovato', unavailable: 'Elenco non disponibile' };
-  const listing = result.destinationChanged ? registration[result.listing].replace('Indirizzo', 'Indirizzo aperto') : registration[result.listing];
+  const authority = t(demo ? 'row.demoRegister' : 'row.register');
+  const opened = result.destinationChanged && result.listing !== 'unavailable';
+  const listing = t(opened ? (result.listing === 'listed' ? 'listing.openedListed' : 'listing.openedMissing') : 'listing.' + result.listing);
   rows.push(evidenceRow(authority, listing));
-  rows.push(evidenceRow('Controllo del logo', badgeNotes[result.badgeState]));
+  rows.push(evidenceRow(t('row.logo'), badgeNote(result.badgeState)));
   evidence.replaceChildren(...rows);
 }
 
@@ -135,7 +137,6 @@ function listItem(text) {
   return item;
 }
 
-const verdictLabels = { red: 'Non acquistare', amber: 'Fermati e verifica', green: 'Controlli ufficiali superati' };
 
 function checkItem(check) {
   const item = listItem(check.title);
@@ -145,13 +146,13 @@ function checkItem(check) {
 
 function showResult(result, focus) {
   resultPanel.dataset.verdict = result.verdict;
-  byId('verdict-label').textContent = verdictLabels[result.verdict];
+  byId('verdict-label').textContent = t('verdict.' + result.verdict);
   byId('outcome-title').textContent = result.reason;
   byId('outcome-detail').textContent = result.action;
   showSiteEvidence(result.site);
 
   const checks = result.checks.length ? result.checks
-    : result.hasOffer ? [{ status: 'info', title: result.offerUnavailable ? 'Banca dati AIFA non disponibile ora.' : 'Nel testo non c’è un medicinale riconoscibile.' }] : [];
+    : result.hasOffer ? [{ status: 'info', title: t(result.offerUnavailable ? 'check.aifaUnavailable' : 'check.noMedicine') }] : [];
   byId('offer-checks').replaceChildren(...checks.map(checkItem));
   byId('offer-checks').hidden = checks.length === 0;
   byId('signal-list').replaceChildren(...result.signals.map(listItem));
@@ -163,8 +164,7 @@ function showResult(result, focus) {
 
   const official = byId('official-entry');
   official.href = result.officialUrl;
-  official.textContent = result.officialUrl === api.aifa ? 'Apri la banca dati AIFA'
-    : result.officialUrl === api.directory ? 'Apri l’elenco ufficiale del Ministero' : 'Apri la scheda ufficiale del Ministero';
+  official.textContent = t(result.officialUrl === api.aifa ? 'link.aifa' : result.officialUrl === api.directory ? 'link.directory' : 'link.entry');
   const report = byId('report-email');
   report.hidden = !result.reportEmail;
   report.removeAttribute('href');
@@ -185,17 +185,10 @@ function showResult(result, focus) {
 async function check(focus = true) {
   resetResult();
   const current = revision;
-  const input = { seller: seller.value, opened: opened.value, badge: badge.value, offerText: offerText.value, demo, capture };
+  const input = { seller: seller.value, opened: opened.value, badge: badge.value, offerText: offerText.value, demo, capture, lang: i18n.lang };
   const initial = api.checkOffer({ ...input, register: demo ? api.demoRegister : null });
   if (initial.error) {
-    const messages = {
-      empty: 'Incolla il link o il testo di un’offerta.',
-      invalid: 'Incolla un indirizzo web completo.',
-      missingSite: 'Aggiungi il link del sito a cui appartiene il logo.',
-      multiple: 'Ci sono più siti. Incolla un solo indirizzo nel campo.',
-      realDemo: 'L’esempio usa indirizzi inventati. Per verificare un sito reale, torna alla verifica.'
-    };
-    feedback(messages[initial.error]);
+    feedback(t('error.' + initial.error));
     if (initial.field) byId(initial.field).focus();
     return;
   }
@@ -203,7 +196,7 @@ async function check(focus = true) {
     showResult(initial, focus);
     return;
   }
-  feedback('Controllo i dati disponibili…');
+  feedback(t('form.checking'));
   const [register, medicines] = await Promise.all([
     initial.site ? loadSnapshot('register') : null,
     initial.hasOffer ? loadSnapshot('medicines') : null
@@ -228,7 +221,7 @@ for (const button of document.querySelectorAll('[data-example]')) {
     byId('offer-field').open = false;
     byId('extra-addresses').open = Boolean(badge.value || opened.value);
     byId('reset-demo').hidden = false;
-    modeNote('Esempio con siti inventati e un registro simulato.');
+    modeNote(t('examples.note'));
     void check();
   });
 }
@@ -249,7 +242,7 @@ async function copyText(text, current) {
   try {
     await navigator.clipboard.writeText(text);
     if (current !== revision) return false;
-    box.textContent = 'Messaggio copiato. Incollalo nella chat.';
+    box.textContent = t('copy.done');
   } catch {
     if (current !== revision) return false;
     const fallback = byId('copy-fallback');
@@ -257,7 +250,7 @@ async function copyText(text, current) {
     fallback.value = text;
     fallback.focus();
     fallback.select();
-    box.textContent = 'Il messaggio è selezionato: copialo dal campo qui sotto.';
+    box.textContent = t('copy.selected');
   }
   box.hidden = false;
   return true;
@@ -308,12 +301,12 @@ async function restoreCapture() {
     input = (await storage.get(key))[key];
     await storage.remove(key);
   } catch {
-    if (revision === current) modeNote('Il testo selezionato non è disponibile. Puoi incollarlo qui.');
+    if (revision === current) modeNote(t('capture.unavailable'));
     return;
   }
   if (revision !== current) return;
   if (!input || Date.now() - input.time > 120000) {
-    modeNote('Il collegamento di verifica è scaduto. Avvia un nuovo controllo dalla pagina.');
+    modeNote(t('capture.expired'));
     return;
   }
   seller.value = input.site || '';
@@ -323,16 +316,8 @@ async function restoreCapture() {
   capture = Boolean(input.capture);
   document.body.classList.add('captured');
   byId('extra-addresses').open = false;
-  const notes = {
-    badge: 'Chrome ha letto la pagina e un possibile link del logo. Se hai ricevuto un link diverso, incollalo nel primo campo.',
-    link: 'Indirizzo del link selezionato. Il suo logo potrà essere controllato dalla pagina aperta.',
-    image: 'Indirizzo associato all’immagine. Puoi aggiungere il testo dell’offerta.',
-    selection: 'Testo selezionato. Se conosci il sito del venditore, aggiungi il link nel primo campo.',
-    ambiguous: 'Chrome ha trovato più collegamenti possibili. Incolla quello del logo che vuoi verificare.',
-    page: 'Chrome ha letto la pagina aperta. Puoi aggiungere il link del logo.',
-    hiddenAddress: 'Attenzione: questo link mostra un indirizzo ma ne apre un altro (c’è una “@” nel link). È un trucco usato per ingannare.'
-  };
-  modeNote((notes[input.source] || notes.page) + (input.pageHost ? ` Pagina: ${input.pageHost}.` : ''));
+  captureNote = input;
+  showCaptureNote();
   if (input.source === 'selection') byId('offer-field').open = true;
   void check(false);
 }
@@ -352,3 +337,16 @@ else restoreShared();
 if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+// Language switch: translate the page, then redo the shown result in the new language.
+i18n.apply();
+const langSwitch = byId('lang-switch');
+const showLangSwitch = () => { langSwitch.lang = i18n.lang === 'it' ? 'en' : 'it'; };
+showLangSwitch();
+langSwitch.addEventListener('click', () => i18n.setLang(i18n.lang === 'it' ? 'en' : 'it'));
+window.addEventListener('clic-lang', () => {
+  showLangSwitch();
+  if (demo) modeNote(t('examples.note'));
+  else showCaptureNote();
+  if (!resultPanel.hidden) void check(false);
+});

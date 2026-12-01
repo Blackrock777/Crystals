@@ -168,7 +168,7 @@ test('a research substance shows a professional handoff without study or sponsor
 });
 
 test('the mobile checker shows a wrong badge entry and copies its evidence without contacting the seller', async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 812 } });
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 320, height: 812 } });
   const requests = [];
   page.on('request', request => requests.push(new URL(request.url())));
   await page.goto(base);
@@ -217,7 +217,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
 });
 
 test('the mobile result passes its evidence to the native share sheet on supported browsers', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 390, height: 812 }, isMobile: true, hasTouch: true });
   try {
     await page.addInitScript(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
       window.sharedForTest = data.text;
@@ -409,7 +409,7 @@ test('with server OCR, the screenshot is read by our own server', async () => {
 });
 
 test('a pasted medicine offer works without a seller link and prepares a PEC draft without copying the input', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 812 } });
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 390, height: 812 } });
   try {
     await page.goto(`${base}/seller-check.html`);
     await page.fill('#seller', 'Amoxicillina 500 mg, 35 € senza ricetta. Rif. privato 313');
@@ -426,5 +426,26 @@ test('a pasted medicine offer works without a seller link and prepares a PEC dra
     await page.waitForSelector('#seller-result');
     assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
     assert.ok(await page.locator('#report-email').isHidden());
+  } finally { await page.close(); }
+});
+
+test('the check switches between Italian and English and redoes the shown result', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(`${base}/seller-check.html?lang=it`);
+    await page.fill('#seller', 'Amoxicillina 500 mg, 35 € senza ricetta.');
+    await page.getByRole('button', { name: 'Verifica', exact: true }).click();
+    await page.waitForSelector('#seller-result:not([hidden])');
+    assert.equal(await page.locator('#verdict-label').textContent(), 'Non acquistare');
+    await page.click('#lang-switch');
+    await page.waitForFunction(() => document.getElementById('verdict-label').textContent === 'Don’t buy');
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.equal(await page.locator('#outcome-title').textContent(), 'Prescription-only medicine');
+    assert.equal(await page.getByRole('button', { name: 'Send to family' }).count(), 1);
+    assert.equal(await page.locator('#lang-switch').textContent(), 'Italiano');
+    await page.reload();
+    assert.equal(await page.locator('h1').textContent(), 'Make the right click.', 'the choice is remembered');
+    await page.click('#lang-switch');
+    assert.equal(await page.locator('h1').textContent(), 'Fai il clic giusto.');
   } finally { await page.close(); }
 });

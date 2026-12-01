@@ -141,3 +141,24 @@ test('homoglyph and http badge copies are caught', () => {
   const httpCopy = checkSeller({ seller: 'farmaciaporto.test', badge: entry('P1').replace('https:', 'http:'), register: data });
   assert.equal(httpCopy.badgeState, 'different');
 });
+
+test('results come in English on request; the pharmacist note and AIFA report stay Italian', () => {
+  const en = checkOffer({ offerText: prescriptionOffer, medicines, lang: 'en' });
+  const it = checkOffer({ offerText: prescriptionOffer, medicines });
+  assert.equal(en.verdict, it.verdict);
+  assert.equal(en.reason, 'Prescription-only medicine');
+  assert.match(en.action, /cannot be sold online/);
+  assert.match(en.checks[0].title, /^Active ingredient amoxicillina: prescription needed/);
+  assert.match(en.familyMessage, /^I checked the offer/);
+  assert.equal(en.pharmacistNote, it.pharmacistNote);
+  assert.equal(en.reportEmail.body, it.reportEmail.body);
+  const site = checkOffer({ ...sameSite, offerText: 'Solo oggi, paghi in crypto.', lang: 'en' });
+  assert.equal(site.reason, 'The site is on the Ministry register');
+  assert.ok(site.signals.every(s => /^[A-Z]/.test(s) && !/[àèìòù]/.test(s)), site.signals.join(' | '));
+});
+
+test('every interface string exists in both languages', () => {
+  const { STRINGS } = require('../../dist/i18n.js');
+  assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.it).sort());
+  for (const lang of ['it', 'en']) for (const [key, text] of Object.entries(STRINGS[lang])) assert.ok(text.trim(), `${lang} ${key}`);
+});
