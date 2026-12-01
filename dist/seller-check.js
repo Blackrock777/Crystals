@@ -195,7 +195,7 @@ function showResult(result, focus) {
   feedback('');
   if (focus) {
     byId('outcome-title').focus();
-    resultPanel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
@@ -511,3 +511,6 @@ function drawSign() {
 }
 drawSign();
 window.addEventListener('clic-lang', drawSign);
+
+// Made-up examples for presentations only: seller-check.html?demo
+if (new URLSearchParams(location.search).has('demo')) byId('examples').hidden = false;

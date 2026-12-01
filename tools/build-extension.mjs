@@ -11,7 +11,9 @@ const out = join(root, 'build', 'extension');
 
 // [source, destination] relative to the repository root and to the package.
 export const FILES = [
-  ['extension/manifest.json', 'manifest.json'],
+  // The source folder has no manifest.json on purpose: Chrome refuses to load it, so nobody
+  // loads the incomplete source by mistake. Load build/extension.
+  ['extension/manifest.source.json', 'manifest.json'],
   ['extension/background.js', 'background.js'],
   ['extension/capture.js', 'capture.js'],
   ['extension/welcome.html', 'welcome.html'],

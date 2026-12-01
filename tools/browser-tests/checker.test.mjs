@@ -171,8 +171,8 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 320, height: 812 } });
   const requests = [];
   page.on('request', request => requests.push(new URL(request.url())));
-  await page.goto(base);
-  await page.waitForURL('**/seller-check.html');
+  await page.goto(`${base}/?demo`);
+  await page.waitForURL(/seller-check\.html\?demo/);
   await page.getByRole('button', { name: 'Logo copiato' }).click();
   assert.match(await page.locator('#outcome-title').textContent(), /copiato da un’altra farmacia/);
   assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
@@ -221,7 +221,7 @@ test('the mobile result passes its evidence to the native share sheet on support
     await page.addInitScript(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
       window.sharedForTest = data.text;
     } }));
-    await page.goto(`${base}/seller-check.html`);
+    await page.goto(`${base}/seller-check.html?demo`);
     await page.getByRole('button', { name: 'Logo copiato' }).click();
     await page.getByRole('button', { name: 'Manda alla famiglia' }).click();
     const text = await page.evaluate(() => window.sharedForTest);
@@ -492,5 +492,23 @@ test('without an AI reader the screenshot falls back to text recognition', async
     await page.waitForSelector('#seller-result:not([hidden])', { timeout: 20000 });
     assert.match(await page.locator('#shot-status').textContent(), /riconoscimento del testo/);
     assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
+  } finally { await page.close(); }
+});
+
+test('the answer is the first thing on the page, examples and practice are gone, and red is a solid banner', async () => {
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 1280, height: 900 } });
+  try {
+    await page.goto(`${base}/seller-check.html`);
+    assert.equal(await page.locator('#examples').isVisible(), false);
+    assert.equal(await page.locator('#practice-link').count(), 0);
+    await page.fill('#seller', 'Ozempic senza ricetta 89€ www.dimagrisci-subito.example');
+    await page.getByRole('button', { name: 'Verifica', exact: true }).click();
+    await page.waitForSelector('#seller-result:not([hidden])');
+    const result = await page.locator('#seller-result').boundingBox();
+    const form = await page.locator('#seller-form').boundingBox();
+    assert.ok(result.y < form.y, 'result above the form');
+    assert.equal(await page.locator('#verdict-label').textContent(), 'Non acquistare');
+    const bg = await page.locator('#verdict-head').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.equal(bg, 'rgb(200, 16, 46)');
   } finally { await page.close(); }
 });
