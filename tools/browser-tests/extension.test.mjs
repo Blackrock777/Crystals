@@ -41,7 +41,8 @@ test('right-click targets become the right check', () => {
   assert.equal(buildInput({ linkUrl: 'https://farmaciaporta.test@altro.example/' }, page, null).source, 'hiddenAddress');
   assert.deepEqual(buildInput({ mediaType: 'image', srcUrl: 'https://cdn.example/a.png' }, page, null), { site: 'farmaciaporta.test', source: 'image' });
   const read = buildInput({}, page, { origin, text: 'Testo', candidates: [{ href: entry('P1'), label: '' }] });
-  assert.equal(read.source, 'badge');
+  assert.equal(read.source, 'page');
+  assert.equal(read.badge, undefined, 'the EU logo is not read');
   assert.equal(read.capture, true);
   assert.equal(read.text, 'Testo');
   assert.equal(buildInput({}, page, { origin: 'https://altro.example', text: 'x', candidates: [] }).text, undefined);

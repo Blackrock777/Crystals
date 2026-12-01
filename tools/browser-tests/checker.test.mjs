@@ -167,22 +167,24 @@ test('a research substance shows a professional handoff without study or sponsor
   await page.close();
 });
 
-test('the mobile checker shows a wrong badge entry and copies its evidence without contacting the seller', async () => {
+test('the mobile checker shows an imitation with the different letters marked and copies its evidence without contacting the seller', async () => {
   const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 320, height: 812 } });
   const requests = [];
   page.on('request', request => requests.push(new URL(request.url())));
   await page.goto(`${base}/?demo`);
   await page.waitForURL(/seller-check\.html\?demo/);
-  await page.getByRole('button', { name: 'Logo copiato' }).click();
-  assert.match(await page.locator('#outcome-title').textContent(), /copiato da un’altra farmacia/);
-  assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
+  await page.fill('#seller', 'https://1000farmacie-shop.it');
+  await page.getByRole('button', { name: 'Verifica', exact: true }).click();
+  await page.waitForSelector('#seller-result:not([hidden])');
+  assert.match(await page.locator('#outcome-title').textContent(), /imita una farmacia autorizzata/);
+  assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['-shop']);
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
   await page.click('#copy-reply');
   await page.waitForSelector('#copy-fallback:not([hidden])');
   const reply = await page.locator('#copy-fallback').inputValue();
-  assert.match(reply, /farmacia-porto\[\.\]example/);
-  assert.match(reply, /farmacia-porta\.example/);
+  assert.match(reply, /1000farmacie-shop\[\.\]it \(non aprirlo\)/);
+  assert.match(reply, /1000farmacie\.it/);
   assert.match(reply, /https:\/\/www\.salute\.gov\.it\//);
   await page.getByRole('button', { name: 'Farmacia nell’elenco' }).click();
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'green');
@@ -191,7 +193,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   assert.equal(await page.locator('#outcome-title').textContent(), 'Il link apre un sito diverso da quello scritto');
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
   assert.deepEqual(await page.locator('#seller-evidence .address').allTextContents(), [
-    'farmacia-ponte.example', 'farmacia-porta.example', 'farmacia-porta.example'
+    'farmacia-ponte.example', 'farmacia-porta.example'
   ]);
   await page.click('#copy-reply');
   await page.waitForSelector('#copy-fallback:not([hidden])');
@@ -222,10 +224,10 @@ test('the mobile result passes its evidence to the native share sheet on support
       window.sharedForTest = data.text;
     } }));
     await page.goto(`${base}/seller-check.html?demo`);
-    await page.getByRole('button', { name: 'Logo copiato' }).click();
+    await page.getByRole('button', { name: 'Sito fuori elenco' }).click();
     await page.getByRole('button', { name: 'Manda alla famiglia' }).click();
     const text = await page.evaluate(() => window.sharedForTest);
-    assert.match(text, /farmacia-porto\[\.\]example \(non aprirlo\).*farmacia-porta\.example/);
+    assert.match(text, /farmacia-nebbia\[\.\]example \(non aprirlo\)/);
     assert.match(text, /https:\/\/www\.salute\.gov\.it\//);
   } finally { await page.close(); }
 });
@@ -422,7 +424,7 @@ test('a pasted medicine offer works without a seller link and prepares a PEC dra
     await page.fill('#seller', 'Serve la ricetta per amoxicillina 500 mg?');
     await page.getByRole('button', { name: 'Verifica', exact: true }).click();
     await page.waitForSelector('#seller-result');
-    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
     assert.ok(await page.locator('#report-email').isHidden());
   } finally { await page.close(); }
 });

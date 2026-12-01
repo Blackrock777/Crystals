@@ -8,7 +8,6 @@ const byId = id => document.getElementById(id);
 const form = byId('seller-form');
 const seller = byId('seller');
 const opened = byId('opened');
-const badge = byId('badge');
 const offerText = byId('offer-text');
 const resultPanel = byId('seller-result');
 let revision = 0;
@@ -109,7 +108,7 @@ function showSiteEvidence(result) {
   const badgeDiffers = result.badgeState === 'different' && result.entryHosts.length === 1;
   const checkedHost = result.openedHost || result.host;
   const rows = [evidenceRow(t(siteFromText ? 'row.fromText' : capture ? 'row.checkedSite' : 'row.received'), result.host, {
-    address: true, compareWith: result.destinationChanged ? result.openedHost : badgeDiffers ? firstEntry : null
+    address: true, compareWith: result.destinationChanged ? result.openedHost : result.similar ? result.similar.domain : badgeDiffers ? firstEntry : null
   })];
   if (result.openedHost && result.destinationChanged) {
     rows.push(evidenceRow(t('row.opened'), result.openedHost, {
@@ -137,8 +136,6 @@ function showSiteEvidence(result) {
   const opened = result.destinationChanged && result.listing !== 'unavailable';
   const listing = t(opened ? (result.listing === 'listed' ? 'listing.openedListed' : 'listing.openedMissing') : 'listing.' + result.listing);
   rows.push(evidenceRow(authority, listing));
-  // The logo row only when there was a logo to look at.
-  if (result.badgeState !== 'notProvided') rows.push(evidenceRow(t('row.logo'), badgeNote(result.badgeState)));
   evidence.replaceChildren(...rows);
 }
 
@@ -157,7 +154,7 @@ function checkItem(check) {
 
 function showResult(result, focus) {
   resultPanel.dataset.verdict = result.verdict;
-  byId('verdict-label').textContent = t('verdict.' + result.verdict);
+  byId('verdict-label').textContent = t(result.labelKey || 'verdict.' + result.verdict);
   byId('outcome-title').textContent = result.reason;
   byId('outcome-detail').textContent = result.action;
   byId('danger').textContent = result.danger || '';
@@ -202,7 +199,7 @@ function showResult(result, focus) {
 async function check(focus = true) {
   resetResult();
   const current = revision;
-  const input = { seller: seller.value, opened: opened.value, badge: badge.value, offerText: offerText.value, products: shotProducts, demo, capture, lang: i18n.lang };
+  const input = { seller: seller.value, opened: opened.value, offerText: offerText.value, products: shotProducts, demo, capture, lang: i18n.lang };
   const initial = api.checkOffer({ ...input, register: demo ? api.demoRegister : null });
   if (initial.error) {
     feedback(t('error.' + initial.error));
@@ -236,10 +233,9 @@ for (const button of document.querySelectorAll('[data-example]')) {
     const example = api.samples[button.dataset.example];
     seller.value = example.seller;
     opened.value = example.opened || '';
-    badge.value = example.badge;
     offerText.value = '';
     byId('offer-field').open = false;
-    byId('extra-addresses').open = Boolean(badge.value || opened.value);
+    byId('extra-addresses').open = Boolean(opened.value);
     byId('reset-demo').hidden = false;
     modeNote(t('examples.note'));
     void check();
@@ -333,7 +329,6 @@ async function restoreCapture() {
   }
   seller.value = input.site || '';
   opened.value = input.opened || '';
-  badge.value = input.badge || '';
   offerText.value = input.text || '';
   capture = Boolean(input.capture);
   document.body.classList.add('captured');
@@ -470,7 +465,6 @@ function applyFacts(facts) {
   shotProducts = Array.isArray(facts.products) ? facts.products.filter(p => typeof p === 'string').slice(0, 10) : [];
   seller.value = sites.length === 1 ? sites[0] : '';
   opened.value = '';
-  badge.value = '';
   offerText.value = transcript.slice(0, 12000);
   byId('offer-field').open = Boolean(transcript);
   return Boolean(transcript || sites.length || shotProducts.length);
