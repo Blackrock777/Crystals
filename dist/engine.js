@@ -555,8 +555,15 @@
     // Website signals, guessed products and quoted questions cannot establish a sale.
     const saleProducts = new Set();
     if (rxOnly.length && !question && !newsy) {
-      for (const line of text.split(/\r?\n/)) {
-        const wording = ocrClean(line);
+      // Shop pages put a product's name and its price on separate lines (one block per
+      // card), so each line is read with up to two following lines, stopping at a line
+      // that names another medicine: that price belongs to the other product.
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const block = [line];
+        for (let j = i + 1; j < Math.min(lines.length, i + 3) && !findProducts(lines[j], medicines).length; j++) block.push(lines[j]);
+        const wording = ocrClean(block.join(' '));
         const linePhrases = findPhrases(wording);
         const directOrder = DIRECT_ORDER.test(wording) && (
           OFFER.test(wording) || linePhrases.noRx || linePhrases.onlineRx || channel === 'messaging' || channel === 'social');
@@ -955,7 +962,7 @@
     return {
       verdict,
       checks,
-      facts: { domains, shopDomains, socialDomains, vats, phrases, products, channel, offer, rxClass, spoofs },
+      facts: { domains, shopDomains, socialDomains, vats, phrases, products, channel, offer, rxClass, spoofs, offered: [...saleProducts] },
       safeRoute: {
         prescription: rxOnly.map(p => p.name).concat(checks.some(c => c.id === 'prescription' && c.title.it.startsWith('“')) ? [titleCase(rxClass)] : []),
         mixed: mixed.map(p => p.name),
@@ -1255,7 +1262,26 @@
   }
 
   const FOREIGN_SIGNS = FOREIGN.map(([re]) => re);
-  const api = { analyse, checkPack, wantsPack, FOREIGN_SIGNS, findAic, findExpiry, pharmacistNote, packLookup, registerEntry, entryCodes, entryUrl, lookalike, core, distinctive, findDomains, findSpoofs, punyDecode, findVat, validVat, findPhrases, findProducts, editDistance, sameBusiness, SOURCES, reportAddress, HIGH_RISK, UNAUTHORISED };
+  // The active ingredient behind a product, for wording that never shows a trade name:
+  // an ingredient match is itself; a brand maps through its ATC code when exactly one
+  // single-substance ingredient shares it.
+  function ingredientOf(product, data) {
+    if (!product || product.unauthorised) return null;
+    if (product.kind === 'ingredient') return product.key;
+    const index = medicineIndex(data);
+    if (!index || !product.atc) return null;
+    if (!index.byAtc) {
+      index.byAtc = new Map();
+      for (const entry of index.ingredients.values()) {
+        if (!entry.atc) continue;
+        const seen = index.byAtc.get(entry.atc);
+        index.byAtc.set(entry.atc, seen === undefined ? entry.key : null);
+      }
+    }
+    return index.byAtc.get(product.atc) || null;
+  }
+
+  const api = { analyse, ingredientOf, skeleton, unpuny, checkPack, wantsPack, FOREIGN_SIGNS, findAic, findExpiry, pharmacistNote, packLookup, registerEntry, entryCodes, entryUrl, lookalike, core, distinctive, findDomains, findSpoofs, punyDecode, findVat, validVat, findPhrases, findProducts, editDistance, sameBusiness, SOURCES, reportAddress, HIGH_RISK, UNAUTHORISED };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SecondoClic = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

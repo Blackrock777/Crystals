@@ -71,9 +71,10 @@ test('one engine combines medicine restrictions and seller evidence with separat
     ['matching badge and explicit prescription offer', { ...sameSite, offerText: prescriptionOffer }, 'red'],
     ['only a seller address', { ...sameSite, badge: '' }, 'amber'],
     ['known badge for another seller', { ...sameSite, badge: entry('Q1') }, 'red'],
-    ['same brand but another hostname', { ...sameSite, seller: 'farmaciaporta-shop.test', badge: '' }, 'amber'],
-    ['unknown to the dated snapshot', { ...sameSite, seller: 'farmaciapiana.test', badge: '' }, 'amber'],
-    ['destination changed', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('Q1') }, 'amber'],
+    ['same name plus a shop suffix imitates a listed seller', { ...sameSite, seller: 'farmaciaporta-shop.test', badge: '' }, 'red'],
+    ['not in the dated register', { ...sameSite, seller: 'farmaciapiana.test', badge: '' }, 'red'],
+    ['destination changed to another listed seller', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('Q1') }, 'amber'],
+    ['copied badge outranks a changed destination', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('P1') }, 'red'],
     ['bare medicine question', { seller: medicineQuestion, medicines }, 'amber'],
     ['completed purchase is not an offer', { seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }, 'amber'],
     ['offer text without website', { offerText: prescriptionOffer, medicines }, 'red'],
@@ -83,12 +84,60 @@ test('one engine combines medicine restrictions and seller evidence with separat
   ];
   for (const [label, input, verdict] of cases) assert.equal(checkOffer(input).verdict, verdict, label);
   const lookalike = checkOffer(cases[5][1]);
-  assert.match(lookalike.signals.join(' '), /somiglia a farmaciaporta/);
+  assert.match(lookalike.reason, /imita/);
+  assert.match(lookalike.action, /farmaciaporta\.test/);
   const warning = checkOffer(cases[1][1]);
   assert.ok(warning.signals.length > 0);
   assert.equal(warning.reportEmail, null);
   const offer = checkOffer({ ...sameSite, offerText: prescriptionOffer + ' Codice cliente 3123.' });
   assert.equal(offer.reportEmail.to, 'qualita.prodotti@pec.aifa.gov.it');
+  assert.ok(checkOffer({ ...sameSite, seller: 'farmaciapiana.test', badge: '' }).reportEmail, 'every red offers a report');
+  assert.equal(checkOffer(sameSite).reportEmail, null);
   assert.doesNotMatch(offer.reportEmail.body + offer.familyMessage, /Codice cliente/);
   assert.match(offer.familyMessage, /porta|AIFA/);
+});
+
+test('a legal non-prescription medicine with a price is never red', () => {
+  for (const offerText of ['Cetirizina 10 mg 7 compresse\n3,90 €', 'Cetirizina dicloridrato 10 mg, 4 € spedizione gratis', 'Ibuprofene 200 mg 12 compresse 3,50 €']) {
+    const result = checkOffer({ offerText, medicines });
+    assert.notEqual(result.verdict, 'red', offerText);
+    assert.ok(result.checks.every(check => check.status !== 'fail'), offerText);
+  }
+});
+
+test('a prescription medicine and its price on separate lines of a shop page is an offer', () => {
+  const page = 'Amoxicillina 1 g 12 compresse\n€ 12,90\nAggiungi al carrello';
+  assert.equal(checkOffer({ offerText: page, medicines, capture: true }).verdict, 'red');
+});
+
+test('a review saying "ho comprato" does not cancel red on a captured page, only in a retold message', () => {
+  const page = 'Amoxicillina 1 g\n€ 12\nRecensioni: ho comprato e mi è arrivato presto';
+  assert.equal(checkOffer({ offerText: page, medicines, capture: true }).verdict, 'red');
+  assert.equal(checkOffer({ seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }).verdict, 'amber');
+});
+
+test('findings name the active ingredient, never a trade name', () => {
+  const brands = [...new Set(medicines.names.map(([key]) => key))].filter(key => !medicines.ingredients.some(([i]) => i === key));
+  const result = checkOffer({ offerText: 'Augmentin 1 g compresse 19 euro senza ricetta', medicines });
+  assert.equal(result.verdict, 'red');
+  const shown = [result.reason, result.action, result.familyMessage, result.pharmacistNote, ...result.checks.map(c => c.title)].join(' ').toLowerCase();
+  assert.ok(!shown.includes('augmentin'));
+  assert.ok(brands.length > 1000);
+});
+
+test('signals are listed but never decide the colour', () => {
+  const pressure = 'Solo oggi! Spedizione discreta, paghi in crypto, risultati miracolosi.';
+  const listed = checkOffer({ ...sameSite, offerText: pressure });
+  assert.equal(listed.verdict, 'green');
+  assert.ok(listed.signals.length >= 3);
+  assert.equal(checkOffer({ offerText: pressure, medicines }).verdict, 'amber');
+});
+
+test('homoglyph and http badge copies are caught', () => {
+  const data = { built: '2026-11-29', entries: [{ domain: 'farmaciaporta.test', code: 'P1' }, { domain: 'farmaciaporto.test', code: 'Q1' }] };
+  const homoglyph = checkSeller({ seller: 'xn--farmaciaport-89j.test', register: data });
+  assert.equal(homoglyph.similar?.strong, true);
+  assert.equal(homoglyph.similar?.homoglyph, true);
+  const httpCopy = checkSeller({ seller: 'farmaciaporto.test', badge: entry('P1').replace('https:', 'http:'), register: data });
+  assert.equal(httpCopy.badgeState, 'different');
 });

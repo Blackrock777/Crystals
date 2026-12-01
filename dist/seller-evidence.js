@@ -34,7 +34,9 @@
     const url = webUrl(value);
     if (!url) return { state: 'invalid' };
     const isAuthority = demo ? url.hostname === exampleAuthority : ministry.has(url.hostname);
-    if (url.protocol !== 'https:' || !isAuthority) return { state: 'otherSource', host: url.hostname };
+    // Older official logo snippets use http. The protocol is not evidence either way:
+    // the entry code is still checked against the snapshot.
+    if (!isAuthority) return { state: 'otherSource', host: url.hostname };
 
     const path = url.pathname.toLowerCase();
     const params = name => [...url.searchParams].filter(([key]) => key.toLowerCase() === name).map(([, val]) => val);
@@ -63,6 +65,16 @@
     const matchesCode = entry => engine.entryCodes(entry).some(code => code.toUpperCase() === badgeInfo.code);
     const linked = badgeInfo.state === 'entry'
       ? register?.entries?.filter(matchesCode) || [] : [];
+    // Lookalikes: decode punycode and fold confusable letters first, so "farmaciаlibia.it"
+    // (Cyrillic а, xn--…) is compared as "farmacialibia.it". A decoded host that is itself
+    // registered is a homoglyph copy, the strongest kind of imitation.
+    let similar = null;
+    if (!listed && available) {
+      const plain = engine.skeleton(engine.unpuny(comparableHost(checkedHost)));
+      const copied = plain !== comparableHost(checkedHost) && engine.registerEntry(plain, register);
+      const near = copied ? { entry: copied, strong: true } : engine.lookalike(plain, register);
+      if (near?.entry) similar = { domain: near.entry.domain, strong: Boolean(near.strong), homoglyph: Boolean(copied) };
+    }
     let badgeState = badgeInfo.state;
     if (badgeState === 'entry') {
       badgeState = matchesCode(listed) ? 'matching' : linked.length ? 'different' : 'unknownEntry';
@@ -76,6 +88,7 @@
       badgeState,
       badgeHost: badgeInfo.host,
       entryHosts: badgeState === 'matching' ? [listed.domain] : linked.map(entry => entry.domain),
+      similar,
       officialUrl: !demo && listed?.code ? engine.entryUrl(listed.code) : engine.SOURCES.directory.url
     };
   }
@@ -83,23 +96,65 @@
   // Match the register importer's convention for a leading www.
   const comparableHost = host => host.replace(/^www\./, '');
   const signalKeys = ['noRx', 'onlineRx', 'researchUse', 'compounded', 'discreet', 'payment', 'urgency', 'miracle'];
+  const signalText = {
+    noRx: 'Promette di vendere senza ricetta.',
+    onlineRx: 'Offre una ricetta online insieme al medicinale.',
+    researchUse: 'Dice “solo per ricerca”: è il travestimento tipico delle sostanze non autorizzate.',
+    compounded: 'Parla di preparati “galenici” venduti a distanza.',
+    discreet: 'Promette una spedizione anonima o discreta.',
+    payment: 'Chiede pagamenti difficili da rintracciare.',
+    urgency: 'Mette fretta (“solo oggi”, “ultimi pezzi”).',
+    miracle: 'Promette risultati miracolosi.'
+  };
+  // A person retelling a past purchase is not making an offer. Only for text a person
+  // wrote or selected: a shop page with a review saying "ho comprato" is still a shop.
   const purchaseHistory = /\b(?:ho (?:pagato|comprato|acquistato|ritirato)|i (?:paid|bought|picked up))\b/i;
   const directory = engine.SOURCES.directory.url;
   const aifa = engine.SOURCES.aifa.url;
 
+  // Colour comes only from official facts: the AIFA prescription status of a medicine
+  // offered for sale, and the seller's own entry in the Ministry register. Warning
+  // phrases, domain age and other heuristics are listed as signals and never decide it.
   function offerVerdict(site, restriction, offerUnavailable) {
-    if (restriction) return ['red', 'L’offerta riguarda un medicinale con ricetta', 'Chiedi al farmacista o al medico prima di acquistare.'];
-    if (site?.destinationChanged) return ['amber', 'Si è aperto un altro sito', 'Fermati e confronta l’indirizzo aperto con la voce aggiornata del Ministero.'];
-    if (site?.badgeState === 'different') return ['red', 'Il logo rimanda alla scheda di un altro sito', 'Confronta i due indirizzi e consulta la voce aggiornata prima di acquistare.'];
-    if (site?.badgeState === 'matching' && !offerUnavailable) return ['green', 'L’indirizzo coincide con la scheda', 'Per un acquisto reale, controlla la voce aggiornata del Ministero.'];
-    if (site?.badgeState === 'matching') return ['amber', 'L’indirizzo coincide. Offerta da verificare', 'I dati AIFA non sono disponibili. Chiedi al farmacista di controllare il medicinale.'];
-    if (site?.listing === 'listed') return ['amber', 'L’indirizzo compare nella copia dell’elenco', 'Per completare il controllo, confronta il sito con la scheda a cui rimanda il suo logo.'];
-    if (site?.listing === 'unavailable') return ['amber', 'Copia dell’elenco non disponibile', 'Cerca l’indirizzo nell’elenco ufficiale o chiedi al farmacista.'];
-    if (site) return ['amber', 'L’indirizzo non compare nella copia dell’elenco', 'Lo stato rimane da verificare. Cerca l’indirizzo esatto nell’elenco aggiornato.'];
-    return ['amber', 'Offerta da verificare', 'Chiedi al farmacista di verificare il medicinale. Per controllare anche il venditore, aggiungi il link ricevuto.'];
+    if (restriction) return ['red', restriction.unauthorised ? 'Sostanza non autorizzata in Italia' : 'Medicinale con obbligo di ricetta',
+      restriction.unauthorised ? 'Non è un medicinale autorizzato: non si vende in farmacia né online. Non acquistarla e parlane con il medico.'
+        : 'In Italia i medicinali con ricetta non si vendono online. Non acquistare: chiedi al medico o al farmacista.'];
+    if (site?.badgeState === 'different') return ['red', 'Il logo porta alla scheda di un altro sito', 'Il logo è stato copiato da un’altra farmacia. Non acquistare e confronta i due indirizzi.'];
+    if (site?.similar?.strong) return ['red', 'L’indirizzo imita una farmacia autorizzata', `Somiglia a ${site.similar.domain}, che è nell’elenco, ma non è lo stesso indirizzo. Non acquistare.`];
+    if (site?.listing === 'missing') return ['red', 'Il sito non è nell’elenco del Ministero', 'In Italia può vendere farmaci online solo chi è nell’elenco ufficiale. Non acquistare: chiedi al farmacista.'];
+    if (site?.destinationChanged) return ['amber', 'Si è aperto un altro sito', 'Il link porta a un indirizzo diverso. Controlla quello aperto prima di acquistare.'];
+    if (site?.badgeState === 'matching' && !offerUnavailable) return ['green', 'Il sito è nell’elenco del Ministero', 'Il logo porta alla sua scheda ufficiale. Online può vendere solo medicinali senza ricetta.'];
+    if (site?.badgeState === 'matching') return ['amber', 'Il sito è nell’elenco. Il medicinale è da verificare', 'I dati AIFA non sono disponibili ora. Chiedi al farmacista se il medicinale richiede la ricetta.'];
+    if (site?.listing === 'listed') return ['amber', 'Il sito è nell’elenco. Il logo non è verificato', 'Sul sito, il logo deve aprire la sua scheda sul sito del Ministero. Controllalo prima di acquistare.'];
+    if (site?.listing === 'unavailable') return ['amber', 'Elenco del Ministero non disponibile', 'Cerca l’indirizzo nell’elenco ufficiale o chiedi al farmacista.'];
+    return ['amber', 'Offerta da verificare', 'Chiedi al farmacista. Per controllare anche il venditore, aggiungi il link del sito.'];
   }
 
-  function checkOffer({ seller = '', opened = '', badge = '', offerText = '', register, medicines, demo = false }) {
+  const capitalise = text => text.charAt(0).toUpperCase() + text.slice(1);
+
+  // Medicine findings in plain words, by active ingredient: never a trade name.
+  function medicineChecks(offer, medicines, restricted) {
+    const offered = new Set(offer?.facts.offered || []);
+    const seen = new Set();
+    const checks = [];
+    for (const product of offer?.facts.products || []) {
+      if (product.unauthorised) {
+        if (!seen.has('unauthorised')) checks.push({ status: restricted ? 'fail' : 'warn', title: 'Contiene una sostanza non autorizzata in Italia' });
+        seen.add('unauthorised');
+        continue;
+      }
+      const ingredient = engine.ingredientOf(product, medicines);
+      const label = ingredient ? `Principio attivo ${ingredient}` : 'Il medicinale citato';
+      if (seen.has(label)) continue;
+      seen.add(label);
+      if (product.rxOnly) checks.push({ status: restricted && offered.has(product.key) ? 'fail' : 'info', title: `${label}: serve la ricetta (AIFA)` });
+      else if (product.mixed) checks.push({ status: 'info', title: `${label}: alcune confezioni richiedono la ricetta (AIFA)` });
+      else checks.push({ status: 'pass', title: `${label}: senza obbligo di ricetta (AIFA)` });
+    }
+    return checks.slice(0, 3);
+  }
+
+  function checkOffer({ seller = '', opened = '', badge = '', offerText = '', register, medicines, demo = false, capture = false }) {
     const message = seller.trim();
     const address = message && sellerAddress(message);
     const explicitUrl = /https?:\/\/|(?:^|\s)www\./i.test(message);
@@ -114,46 +169,57 @@
     if (site?.error) return site;
     const text = [message && (message !== website || /\s/u.test(message)) ? message : '', offerText.trim()].filter(Boolean).join('\n');
     const offer = text ? engine.analyse({ facts: { text }, medicines }) : null;
-    const medicineChecks = (offer?.checks || []).filter(check => check.id === 'prescription' && check.status !== 'unknown').slice(0, 3);
-    const restriction = !purchaseHistory.test(text) && medicineChecks.find(check => check.status === 'fail');
+    const retold = !capture && purchaseHistory.test(text);
+    const offeredRx = (offer?.facts.products || []).find(p => p.rxOnly && (offer.facts.offered || []).includes(p.key));
+    const offeredUnauth = offer?.facts.offer && (offer.facts.products || []).find(p => p.unauthorised);
+    const restriction = retold ? null : offeredRx || offeredUnauth || null;
     const offerUnavailable = Boolean(text && !medicines);
     const [verdict, reason, action] = offerVerdict(site, restriction, offerUnavailable);
-    const signals = signalKeys.flatMap(key => offer?.facts.phrases[key] ? [offer.facts.phrases[key]] : []);
+    const checks = medicineChecks(offer, medicines, Boolean(restriction));
+    const signals = signalKeys.filter(key => offer?.facts.phrases[key]).map(key => signalText[key]);
+    if (site?.similar && !site.similar.strong) signals.push(`L’indirizzo somiglia a ${site.similar.domain}, che è nell’elenco.`);
+    if (site?.similar?.homoglyph) signals.push('L’indirizzo usa lettere di un altro alfabeto che sembrano uguali alle nostre.');
+
     const checkedHost = site?.openedHost || site?.host;
-    if (site?.listing === 'missing') {
-      const similar = engine.lookalike(checkedHost, register);
-      if (similar?.entry) signals.push(`L’indirizzo somiglia a ${similar.entry.domain}.`);
-    }
-    const checks = medicineChecks.map(check => ({
-      status: check.status === 'fail' && !restriction ? 'info' : check.status,
-      title: check.title.it
-    }));
     const formatDate = date => date.split('-').reverse().join('/');
-    const sourceNote = demo ? 'Esempio inventato. Il registro simulato riguarda solo questo esercizio.' : [
-      site?.date ? `Fonte dei dati: Ministero della Salute, copia del ${formatDate(site.date)}.` : '',
-      text && medicines?.built ? `Banca dati AIFA, copia del ${formatDate(medicines.built)}.` : ''
+    const registerDate = site?.date ? formatDate(site.date) : null;
+    const medicinesDate = text && medicines?.built ? formatDate(medicines.built) : null;
+    const sourceNote = demo ? 'Esempio inventato con un registro simulato.' : [
+      registerDate ? `Elenco del Ministero della Salute aggiornato al ${registerDate}.` : '',
+      medicinesDate ? `Banca dati AIFA aggiornata al ${medicinesDate}.` : ''
     ].filter(Boolean).join(' ');
+    // Addresses are written with [.] so a messaging app does not turn them into links.
     const addressText = host => host.replaceAll('.', '[.]');
-    const openedNote = site?.destinationChanged ? `L’indirizzo che si è aperto è ${addressText(site.openedHost)}.` : '';
+    const openedNote = site?.destinationChanged ? `Il link apre ${addressText(site.openedHost)}.` : '';
     const linkedNote = site?.badgeState === 'different' && site.entryHosts.length
-      ? `La scheda del logo riporta ${site.entryHosts.map(addressText).join(', ')}.` : '';
+      ? `Il logo porta alla scheda di ${site.entryHosts.map(addressText).join(', ')}.` : '';
     const officialUrl = restriction || !site ? aifa : site.officialUrl;
     const familyMessage = [
       demo ? 'Esempio di prova.' : '',
-      site ? `Ho controllato ${addressText(site.host)}.` : '',
-      `${reason}.`, restriction ? `${restriction.title.it}.` : '', openedNote, linkedNote, sourceNote, action
+      site ? `Ho controllato ${addressText(site.host)} con il clic giusto.` : 'Ho controllato l’offerta con il clic giusto.',
+      `${reason}.`, openedNote, linkedNote, action, sourceNote
     ].filter(Boolean).join(' ') + `\n\n${officialUrl === aifa ? 'Banca dati AIFA' : 'Elenco ufficiale'}: ${officialUrl === aifa ? aifa : directory}`;
-    const reportEmail = restriction && !demo ? {
+    const pharmacistNote = [
+      'Buongiorno, ho ricevuto questa offerta di un medicinale e vorrei un suo parere prima di acquistare.',
+      checkedHost ? `Sito: ${checkedHost}` : '',
+      checks.length ? checks.map(c => `- ${c.title}`).join('\n') : '',
+      `Esito del controllo: ${reason}.`,
+      'Posso acquistarlo in sicurezza o serve la ricetta del medico?'
+    ].filter(Boolean).join('\n');
+    const reportEmail = verdict === 'red' && !demo ? {
       to: engine.reportAddress,
-      subject: 'Segnalazione di una possibile offerta di medicinali con ricetta',
+      subject: restriction ? 'Segnalazione: possibile vendita online di un medicinale con ricetta' : 'Segnalazione: sito che vende medicinali e non risulta nell’elenco ufficiale',
       body: [
-        'Chiedo una verifica su una possibile offerta di un medicinale con obbligo di ricetta.',
-        checkedHost ? `Indirizzo da verificare: ${checkedHost}` : '',
-        restriction.title.it,
-        'Aggiungo qui il link originale e le informazioni utili alla verifica:'
+        'Buongiorno, segnalo un’offerta online di medicinali da verificare.',
+        checkedHost ? `Indirizzo: ${checkedHost}` : '',
+        `Esito del controllo: ${reason}.`,
+        checks.filter(c => c.status === 'fail').map(c => c.title).join('\n'),
+        sourceNote,
+        'Allego il link originale e uno screenshot dell’offerta:'
       ].filter(Boolean).join('\n\n')
     } : null;
-    return { site, hasOffer: Boolean(text), offerUnavailable, verdict, reason, action, checks, signals, sourceNote, familyMessage, reportEmail, officialUrl };
+    return { site, hasOffer: Boolean(text), offerUnavailable, verdict, reason, action, checks, signals, sourceNote,
+      registerDate, familyMessage, pharmacistNote, reportEmail, officialUrl };
   }
 
   const samples = Object.freeze({
