@@ -6,17 +6,21 @@ const menuId = 'secondo-clic-check-seller';
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
     id: menuId,
-    title: 'Verifica farmacia con Secondo Clic',
-    contexts: ['page', 'link'],
+    title: 'Verifica con Secondo Clic',
+    contexts: ['page', 'link', 'selection', 'image'],
     documentUrlPatterns: ['http://*/*', 'https://*/*']
   });
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-  if (info.menuItemId === menuId) void openCheck(tab, info.linkUrl);
+  if (info.menuItemId === menuId) launchCheck(tab, info);
 });
 
-chrome.action.onClicked.addListener(tab => { void openCheck(tab); });
+chrome.action.onClicked.addListener(tab => launchCheck(tab));
+
+function launchCheck(tab, info) {
+  void openCheck(tab, info).catch(() => console.warn('Secondo Clic could not open the check.'));
+}
 
 function httpUrl(value) {
   let parsed;
@@ -25,8 +29,8 @@ function httpUrl(value) {
 }
 
 // This function runs only in the active page after the user invokes the extension.
-// Return a few link candidates rather than the contents of the page.
-function readBadgeLinks() {
+// Take only visible text from the main page and a bounded list of badge candidates.
+function readPageEvidence() {
   const logoWording = /logo[\s_-]*(?:comune|ue|eu|europeo|ministero|farmac|vendita)|(?:ue|eu|common)[\s_-]*logo|bollino|logo_?min/i;
   const entryRoute = /\/logocommercioelettronico\/cercasitoecomm$|\/ecommerce_farmaci_integrazione\.jsp$/i;
   const links = new Set();
@@ -42,7 +46,8 @@ function readBadgeLinks() {
     if (logoWording.test(label) || ministryEntry) links.add(url.href);
     if (links.size > 1) break;
   }
-  return { origin: location.origin, links: [...links] };
+  const main = document.querySelector('main, [role="main"]') || document.body;
+  return { origin: location.origin, links: [...links], text: (main?.innerText || '').slice(0, 12000) };
 }
 
 function minimiseBadgeLink(value) {
@@ -59,34 +64,56 @@ function minimiseBadgeLink(value) {
   return (url.origin + url.pathname + '?' + useful).slice(0, 500);
 }
 
-async function openCheck(tab, link) {
-  const clickedLink = link !== undefined;
-  const seller = httpUrl(clickedLink ? link : tab?.url);
-  const fields = new URLSearchParams();
-  if (seller) {
-    fields.set('site', seller.host);
-    fields.set('source', clickedLink ? 'link' : 'page');
-    if (!clickedLink) fields.set('opened', seller.host);
+async function collectCheck(tab, info) {
+  const selected = info.selectionText?.trim();
+  if (selected) return { text: selected.slice(0, 12000), source: 'selection' };
+  const page = httpUrl(info.pageUrl || tab?.url);
+  const target = httpUrl(info.linkUrl);
+  if (info.mediaType === 'image' || info.srcUrl) {
+    // The CDN serving the image is not seller evidence.
+    const host = target && info.linkUrl !== info.srcUrl ? target.host : page?.host;
+    return { site: host, source: 'image' };
   }
-  if (seller && !clickedLink && Number.isInteger(tab?.id)) {
-    try {
-      const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readBadgeLinks });
-      const evidence = injection?.result;
-      if (evidence?.origin === seller.origin) {
-        if (evidence.links.length === 1) {
-          const badge = minimiseBadgeLink(evidence.links[0]);
-          if (badge) {
-            fields.set('badge', badge);
-            fields.set('source', 'badge');
-          }
-        } else if (evidence.links.length > 1) {
-          fields.set('source', 'ambiguous');
-        }
-      }
-    } catch {
-      // Restricted or closed tabs can still use the address-only check.
+  if (info.linkUrl) return { site: target?.host, source: 'link' };
+  if (!page) return null;
+
+  const input = { site: page.host, opened: page.host, source: 'page' };
+  if (!Number.isInteger(tab?.id)) return input;
+  try {
+    const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readPageEvidence });
+    const evidence = injection?.result;
+    if (evidence?.origin !== page.origin) return input;
+    input.text = evidence.text;
+    if (evidence.links.length === 1) {
+      input.badge = minimiseBadgeLink(evidence.links[0]);
+      if (input.badge) input.source = 'badge';
+    } else if (evidence.links.length > 1) {
+      input.source = 'ambiguous';
     }
+  } catch {
+    // Restricted or closed tabs can still use the address-only check.
   }
+  return input;
+}
+
+async function openCheck(tab, info = {}) {
+  const input = await collectCheck(tab, info);
   const base = chrome.runtime.getURL('seller-check.html');
-  await chrome.tabs.create({ url: fields.size ? base + '#' + fields : base });
+  if (!input?.site && !input?.text) {
+    await chrome.tabs.create({ url: base });
+    return;
+  }
+  const now = Date.now();
+  const storage = chrome.storage.session;
+  const previous = await storage.get(null);
+  const expired = Object.keys(previous).filter(key => key.startsWith('capture-') && now - previous[key].time > 120000);
+  if (expired.length) await storage.remove(expired);
+  const key = 'capture-' + crypto.randomUUID();
+  await storage.set({ [key]: { ...input, time: now } });
+  try {
+    await chrome.tabs.create({ url: base + '#capture=' + key });
+  } catch (error) {
+    await storage.remove(key);
+    throw error;
+  }
 }

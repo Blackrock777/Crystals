@@ -2,13 +2,24 @@
 
 Crystals starts from an existing Secondo Clic rehearsal. The code and assets in the initial import predate this repository.
 
-Secondo Clic checks the website in a forwarded medicine offer. Paste a link to compare its exact address with the dated Ministry snapshot. If a page has already opened, add its address from the browser bar. Add the link behind the pharmacy’s EU logo to see which address its record covers. The card puts the addresses together and offers a reply with the official directory link.
+Secondo Clic checks a forwarded medicine offer. Paste a link or the offer text. The checker compares the seller’s exact address with the dated Ministry snapshot and checks the named medicine against the bundled AIFA data. If a page has already opened, add its address from the browser bar. Adding the link behind the EU logo shows which seller’s record it covers.
 
 ## Phone and Chrome
 
-Serve the app from this folder with `python3 -m http.server -d dist 8080`. Open [the checker](http://localhost:8080/) and choose **Prova un esempio con un sito inventato** for the four demo cases. The examples can also run from the local `dist/seller-check.html` file. A real lookup uses the bundled registry when served over HTTP or opened inside the extension. The card shows the snapshot date. Use the current Ministry entry before buying.
+Serve the app from this folder with `python3 -m http.server -d dist 8080`. Open [the checker](http://localhost:8080/) and choose **Prova un esempio con un sito inventato** for the four fictional cases. The examples can also run from the local `dist/seller-check.html` file. Real checks use the bundled data when served over HTTP or opened inside the extension. The card gives the source date, separates warning phrases from findings, and lets you share a concise reply.
 
-To try the Chrome extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select this project’s `dist` folder. On an open web page, use the toolbar button or right-click and choose **Verifica farmacia con Secondo Clic**. Chrome reads the address of the open page and a possible badge link when you ask. If you received a different link, paste it into the first field for comparison. On a link, the same menu checks the selected address without opening the seller. A missing or ambiguous badge stays unverified and can be added manually. The extension sends the address to its own local result page. [Chrome’s temporary tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab)
+To load the extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select this project’s `dist` folder. Choose **Verifica con Secondo Clic** in the right-click menu.
+
+| What you select | What it checks |
+| --- | --- |
+| A page or the toolbar button | The open address, visible text, and a possible badge link |
+| A link | Its address, without opening the seller |
+| Selected text | The medicine and warning phrases in the selection |
+| An image | Its linked address or the page address |
+
+The extension hands the result tab a temporary capture stored in Chrome session memory and removes it when opened. The captured text is editable. [Chrome’s temporary tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) · [Chrome session storage](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session)
+
+A matching badge confirms which address the entry covers. A confirmed prescription offer or a badge tied to a different address asks the user to stop. A missing entry in the dated copy or a lookalike leaves the seller unverified. For a confirmed prescription offer, the card can open a draft at AIFA’s published reporting address for online sales. [AIFA reporting instructions](https://www.aifa.gov.it/it/contrasto-al-crimine-farmaceutico)
 
 ## Beautiful Hack rehearsal · 1 December 2026
 

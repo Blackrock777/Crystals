@@ -36,7 +36,7 @@ const COPY = {
       stop: 'Conserva confezione, ricevuta e messaggi del venditore per il farmacista.',
       unwell: 'In caso di emergenza, chiama il 112. Per altri dubbi, chiedi al medico o al farmacista.',
       doctor: 'Avvisa il tuo medico, anche se stai bene.',
-      report: 'Segnala ad AIFA: medicrime@aifa.gov.it (allega le foto).',
+      report: 'Segnala ad AIFA: qualita.prodotti@pec.aifa.gov.it (allega le foto).',
       okPharmacy: 'Controlla l’indirizzo del venditore nella voce del Ministero.',
       okElsewhere: 'Se hai dubbi sulla provenienza, mostra la confezione al farmacista.'
     },
@@ -65,7 +65,7 @@ const COPY = {
       stop: 'Keep the pack, receipt and seller’s messages for the pharmacist.',
       unwell: 'In an emergency, call 112. For other concerns, speak to a doctor or pharmacist.',
       doctor: 'Tell your doctor, even if you feel fine.',
-      report: 'Report it to AIFA: medicrime@aifa.gov.it (attach photos).',
+      report: 'Report it to AIFA: qualita.prodotti@pec.aifa.gov.it (attach photos).',
       okPharmacy: 'Check the seller’s address in the Ministry entry.',
       okElsewhere: 'If you are unsure where it came from, show the pack to a pharmacist.'
     },

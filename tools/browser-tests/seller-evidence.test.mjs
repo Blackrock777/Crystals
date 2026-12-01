@@ -57,3 +57,38 @@ test('a different opened address scopes the badge evidence to that destination',
   assert.equal(same.destinationChanged, false);
   assert.equal(checkSeller({ seller: 'farmaciaporta.test', opened: 'https://farmaciaporta.test:8443/', register }).field, 'opened');
 });
+
+const { checkOffer } = require('../../dist/seller-evidence.js');
+const medicines = require('../../dist/data/medicines.json');
+const prescriptionOffer = 'Amoxicillina 500 mg, 35 € senza ricetta.';
+const medicineQuestion = 'Serve la ricetta per amoxicillina 500 mg?';
+const sameSite = { seller: 'farmaciaporta.test', badge: entry('P1'), register, medicines };
+
+test('one engine combines medicine restrictions and seller evidence with separate warnings', () => {
+  const cases = [
+    ['matching seller and badge', sameSite, 'green'],
+    ['matching seller with sales pressure', { ...sameSite, offerText: 'Solo oggi, paghi in crypto.' }, 'green'],
+    ['matching badge and explicit prescription offer', { ...sameSite, offerText: prescriptionOffer }, 'red'],
+    ['only a seller address', { ...sameSite, badge: '' }, 'amber'],
+    ['known badge for another seller', { ...sameSite, badge: entry('Q1') }, 'red'],
+    ['same brand but another hostname', { ...sameSite, seller: 'farmaciaporta-shop.test', badge: '' }, 'amber'],
+    ['unknown to the dated snapshot', { ...sameSite, seller: 'farmaciapiana.test', badge: '' }, 'amber'],
+    ['destination changed', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('Q1') }, 'amber'],
+    ['bare medicine question', { seller: medicineQuestion, medicines }, 'amber'],
+    ['completed purchase is not an offer', { seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }, 'amber'],
+    ['offer text without website', { offerText: prescriptionOffer, medicines }, 'red'],
+    ['offer text and missing medicine data', { ...sameSite, offerText: prescriptionOffer, medicines: null }, 'amber'],
+    ['signals without medicine or seller', { offerText: 'Solo oggi, paghi in crypto.', medicines }, 'amber'],
+    ['missing register', { ...sameSite, register: null }, 'amber']
+  ];
+  for (const [label, input, verdict] of cases) assert.equal(checkOffer(input).verdict, verdict, label);
+  const lookalike = checkOffer(cases[5][1]);
+  assert.match(lookalike.signals.join(' '), /somiglia a farmaciaporta/);
+  const warning = checkOffer(cases[1][1]);
+  assert.ok(warning.signals.length > 0);
+  assert.equal(warning.reportEmail, null);
+  const offer = checkOffer({ ...sameSite, offerText: prescriptionOffer + ' Codice cliente 3123.' });
+  assert.equal(offer.reportEmail.to, 'qualita.prodotti@pec.aifa.gov.it');
+  assert.doesNotMatch(offer.reportEmail.body + offer.familyMessage, /Codice cliente/);
+  assert.match(offer.familyMessage, /porta|AIFA/);
+});

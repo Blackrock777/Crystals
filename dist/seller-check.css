@@ -19,11 +19,16 @@ input[type="url"] {
   background: #e3ede3; color: var(--ink); font-size: .88rem;
 }
 .result { margin-block: 16px 0; border-top: 4px solid #a66030; }
+.result[data-outcome="stop"] { border-top-color: #9c3430; }
+.result[data-outcome="stop"] h2 { color: #892c27; }
 .result[data-outcome="match"] { border-top-color: var(--accent); }
 .result h2 { color: #74380c; }
 .result[data-outcome="match"] h2 { color: var(--accent); }
 .result .comparison dd { font: inherit; overflow-wrap: anywhere; }
 .result .comparison .evidence-address { font: 650 1rem/1.5 ui-monospace, monospace; }
+.result h3 { margin-top: 14px; font-size: 1.05rem; }
+.offer-checks { margin-block: 6px 12px; padding-inline-start: 22px; }
+.result-help, #report { margin-top: 12px; }
 .action-link {
   display: inline-flex; align-items: center; min-height: 44px; padding: 10px 14px;
   background: var(--accent); border-radius: 10px; color: #fff; font-weight: 680;

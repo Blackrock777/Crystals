@@ -21,7 +21,7 @@ const checkerCopy = {
         okPharmacy: 'Controlla l’indirizzo del venditore nella voce del Ministero.',
         okElsewhere: 'Se hai dubbi sulla provenienza, mostra la confezione al farmacista.'
       },
-      leaflet: 'Foglio illustrativo ufficiale (AIFA)', vigi: 'Segnala un effetto indesiderato', report: 'Segnala ad AIFA', reportHint: 'Si apre la tua email con la segnalazione già scritta per medicrime@aifa.gov.it. Allega le foto della confezione.',
+      leaflet: 'Foglio illustrativo ufficiale (AIFA)', vigi: 'Segnala un effetto indesiderato', report: 'Segnala ad AIFA', reportHint: 'Si apre la tua email con la segnalazione già scritta per qualita.prodotti@pec.aifa.gov.it. Allega le foto della confezione.',
       read: 'Cosa ho letto', code: 'Codice', fromBarcode: 'dal codice a barre', none: 'nessun codice'
     },
     formLabel: 'Cosa ti hanno mandato?',
@@ -129,7 +129,7 @@ const checkerCopy = {
         okPharmacy: 'Check the seller’s address in the Ministry entry.',
         okElsewhere: 'If you are unsure where it came from, show the pack to a pharmacist.'
       },
-      leaflet: 'Official patient leaflet (AIFA)', vigi: 'Report a side effect', report: 'Report to AIFA', reportHint: 'Your email opens with the report already written to medicrime@aifa.gov.it. Attach photos of the pack.',
+      leaflet: 'Official patient leaflet (AIFA)', vigi: 'Report a side effect', report: 'Report to AIFA', reportHint: 'Your email opens with the report already written to qualita.prodotti@pec.aifa.gov.it. Attach photos of the pack.',
       read: 'What I read', code: 'Code', fromBarcode: 'from the barcode', none: 'no code'
     },
     formLabel: 'What did you receive?',

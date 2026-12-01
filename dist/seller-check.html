@@ -24,12 +24,12 @@
 <main class="wrap">
   <section class="intro">
     <h1>Controlla il sito della farmacia</h1>
-    <p>Incolla il link che ti hanno mandato. Confrontalo con l’indirizzo nell’elenco del Ministero.</p>
+    <p>Incolla il link o il testo che ti hanno mandato. Controlla l’indirizzo e il medicinale con le fonti ufficiali.</p>
   </section>
   <form class="panel input-panel" id="seller-form" novalidate>
     <p class="mode-note" id="mode-note" hidden></p>
     <label for="seller">Link o messaggio</label>
-    <textarea id="seller" rows="2" maxlength="2400" autocomplete="off" spellcheck="false" placeholder="Incolla qui il link ricevuto"></textarea>
+    <textarea id="seller" rows="2" maxlength="2400" autocomplete="off" spellcheck="false" placeholder="Incolla il link o il testo ricevuto"></textarea>
     <details id="extra-addresses">
       <summary>Aggiungi l’indirizzo aperto o il link del logo</summary>
       <label for="opened">Indirizzo nella barra del browser</label>
@@ -39,8 +39,13 @@
       <input id="badge" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="badge-hint" placeholder="Incolla il link del logo">
       <p class="caption" id="badge-hint">Sul sito della farmacia, tieni premuto sul logo e copia il collegamento. Se hai solo il link del sito, puoi comunque cercarlo nell’elenco.</p>
     </details>
+    <details id="offer-field">
+      <summary>Testo dell’offerta</summary>
+      <label for="offer-text">Testo da verificare</label>
+      <textarea id="offer-text" maxlength="12000" rows="3" autocomplete="off" spellcheck="false"></textarea>
+    </details>
     <div class="actions form-actions">
-      <button class="primary" type="submit">Verifica indirizzo</button>
+      <button class="primary" type="submit">Verifica</button>
       <button type="button" id="reset-demo" hidden>Torna alla verifica di un sito</button>
     </div>
     <p id="input-feedback" class="input-error" role="status" hidden></p>
@@ -49,10 +54,26 @@
     <h2 id="outcome-title" tabindex="-1"></h2>
     <p id="outcome-detail"></p>
     <dl id="seller-evidence" class="comparison"></dl>
+    <section id="offer-evidence" hidden aria-labelledby="offer-title">
+      <h3 id="offer-title">Controllo AIFA</h3>
+      <ul class="offer-checks" id="offer-checks"></ul>
+    </section>
+    <details id="signals" hidden>
+      <summary>Segnali da riconoscere</summary>
+      <ul id="signal-list"></ul>
+    </details>
     <p class="caption" id="source-note"></p>
     <div class="actions result-actions">
       <a class="action-link" id="official-entry" target="_blank" rel="noopener noreferrer">Apri l’elenco del Ministero</a>
       <button type="button" id="copy-reply">Copia la risposta</button>
+    </div>
+    <details class="result-help">
+      <summary>Chiedi al farmacista</summary>
+      <p>Mostra il risultato e chiedi se il medicinale richiede la ricetta o come verificare l’indirizzo.</p>
+    </details>
+    <div id="report" hidden>
+      <a id="report-email">Prepara una segnalazione PEC ad AIFA</a>
+      <p class="caption"><a href="https://www.aifa.gov.it/it/contrasto-al-crimine-farmaceutico" target="_blank" rel="noopener noreferrer">Istruzioni AIFA per le segnalazioni</a></p>
     </div>
     <p id="copy-feedback" class="caption" role="status" hidden></p>
     <textarea id="copy-fallback" rows="5" aria-label="Risposta da copiare" hidden readonly></textarea>

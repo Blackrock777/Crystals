@@ -62,7 +62,7 @@ test('static mode: the fictional chat example is red with cited sources and an A
   assert.doesNotMatch(await page.locator('main').textContent(), /Lilly|Mounjaro|Zepbound/);
   assert.equal(await page.locator('.check-source').first().getAttribute('target'), '_blank');
   const mail = await page.locator('a.report').getAttribute('href');
-  assert.match(mail, /^mailto:medicrime@aifa\.gov\.it\?subject=/);
+  assert.match(mail, /^mailto:qualita\.prodotti@pec\.aifa\.gov\.it\?subject=/);
   assert.match(await page.locator('.reply-bubble').textContent(), /^Dad, please don’t buy/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.deepEqual(errors, []);
@@ -174,7 +174,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   await page.getByRole('button', { name: 'Logo con un altro indirizzo' }).click();
   assert.match(await page.locator('#outcome-title').textContent(), /scheda di un altro sito/);
   assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
-  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'stop');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
   await page.click('#copy-reply');
   const reply = await page.locator('#copy-fallback').inputValue();
@@ -196,14 +196,14 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
   await page.click('#reset-demo');
   await page.fill('#seller', 'Puoi guardare https://www.efarma.com/esempio?');
-  await page.getByRole('button', { name: 'Verifica indirizzo' }).click();
+  await page.getByRole('button', { name: 'Verifica', exact: true }).click();
   await page.waitForSelector('#seller-result');
   assert.match(await page.locator('#outcome-title').textContent(), /compare nella copia/);
   assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
   assert.match(await page.locator('#source-note').textContent(), /copia del 29\/11\/2026/);
   assert.match(await page.locator('#official-entry').getAttribute('href'), /VOLID=C014624/);
   await page.fill('#seller', 'https://farmacia-ponte.example oppure https://farmacia-luna.example');
-  await page.getByRole('button', { name: 'Verifica indirizzo' }).click();
+  await page.getByRole('button', { name: 'Verifica', exact: true }).click();
   assert.match(await page.locator('#input-feedback').textContent(), /più siti/);
   assert.equal(await page.locator('#seller-result').isHidden(), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
@@ -401,4 +401,25 @@ test('with server OCR, the screenshot is read by our own server', async () => {
   assert.equal(ocrBody.mediaType, 'image/jpeg');
   assert.match(await page.locator('.read-box summary').textContent(), /our own server/);
   await page.close();
+});
+
+test('a pasted medicine offer works without a seller link and prepares a PEC draft without copying the input', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 812 } });
+  try {
+    await page.goto(`${base}/seller-check.html`);
+    await page.fill('#seller', 'Amoxicillina 500 mg, 35 € senza ricetta. Rif. privato 313');
+    await page.getByRole('button', { name: 'Verifica', exact: true }).click();
+    await page.waitForSelector('#seller-result');
+    assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'stop');
+    assert.match(await page.locator('#offer-checks').textContent(), /Amoxicillina/);
+    assert.ok(await page.locator('#seller-evidence').isHidden());
+    const draft = decodeURIComponent(await page.locator('#report-email').getAttribute('href'));
+    assert.match(draft, /^mailto:qualita\.prodotti@pec\.aifa\.gov\.it/);
+    assert.doesNotMatch(draft, /Rif. privato 313/);
+    await page.fill('#seller', 'Serve la ricetta per amoxicillina 500 mg?');
+    await page.getByRole('button', { name: 'Verifica', exact: true }).click();
+    await page.waitForSelector('#seller-result');
+    assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+    assert.ok(await page.locator('#report').isHidden());
+  } finally { await page.close(); }
 });

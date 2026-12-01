@@ -12,6 +12,7 @@
   const suffixOptions = { allowPrivateDomains: true };
   const T = (it, en) => ({ it, en });
 
+  const reportAddress = 'qualita.prodotti@pec.aifa.gov.it';
   const SOURCES = {
     law: {
       label: { it: 'D.Lgs. 219/2006, art. 112-quater', en: 'Italian Legislative Decree 219/2006, art. 112-quater' },
@@ -43,7 +44,7 @@
     },
     aifaReport: {
       label: { it: 'AIFA · Contrasto al crimine farmaceutico', en: 'AIFA · Fighting pharmaceutical crime' },
-      url: 'https://www.aifa.gov.it/contrasto-al-crimine-farmaceutico'
+      url: 'https://www.aifa.gov.it/it/contrasto-al-crimine-farmaceutico'
     }
   };
 
@@ -1022,7 +1023,7 @@
       'Allego lo screenshot originale.'
     ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
     return {
-      to: 'medicrime@aifa.gov.it',
+      to: reportAddress,
       subject: 'Segnalazione vendita online sospetta' + (domains[0] ? ': ' + domains[0] : ''),
       body
     };
@@ -1189,7 +1190,7 @@
       mode: 'pack', verdict, checks, pack, products, expiry,
       facts: { products, phrases, domains: [], shopDomains: [], socialDomains: [], vats: [], channel: 'unknown' },
       report: verdict === 'red' ? {
-        to: 'medicrime@aifa.gov.it',
+        to: reportAddress,
         subject: 'Segnalazione confezione sospetta' + (pack?.name ? ': ' + titleCase(pack.name) : unauth[0] ? ': ' + unauth[0].name : ''),
         body: ['Segnalazione di una confezione di medicinale sospetta, ricevuta dopo un acquisto.', '',
           pack ? `Codice AIC letto: ${pack.code}` : 'Nessun codice AIC sulla confezione.',
@@ -1254,7 +1255,7 @@
   }
 
   const FOREIGN_SIGNS = FOREIGN.map(([re]) => re);
-  const api = { analyse, checkPack, wantsPack, FOREIGN_SIGNS, findAic, findExpiry, pharmacistNote, packLookup, registerEntry, entryCodes, entryUrl, lookalike, core, distinctive, findDomains, findSpoofs, punyDecode, findVat, validVat, findPhrases, findProducts, editDistance, sameBusiness, SOURCES, HIGH_RISK, UNAUTHORISED };
+  const api = { analyse, checkPack, wantsPack, FOREIGN_SIGNS, findAic, findExpiry, pharmacistNote, packLookup, registerEntry, entryCodes, entryUrl, lookalike, core, distinctive, findDomains, findSpoofs, punyDecode, findVat, validVat, findPhrases, findProducts, editDistance, sameBusiness, SOURCES, reportAddress, HIGH_RISK, UNAUTHORISED };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.SecondoClic = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

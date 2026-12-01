@@ -7,24 +7,31 @@ const form = byId('seller-form');
 const seller = byId('seller');
 const opened = byId('opened');
 const badge = byId('badge');
+const offerText = byId('offer-text');
 const resultPanel = byId('seller-result');
 let revision = 0;
-let snapshot;
+const snapshots = new Map();
 let demo = false;
 let reply = '';
 
-function loadSnapshot() {
-  snapshot ||= fetch('./data/register.json').then(response => {
-    if (!response.ok) throw new Error('snapshot unavailable');
-    return response.json();
-  }).then(data => {
-    if (!Array.isArray(data?.entries) || !data.entries.length) throw new Error('empty snapshot');
-    return data;
-  }).catch(() => {
-    snapshot = undefined;
-    return null;
-  });
-  return snapshot;
+function loadSnapshot(name) {
+  if (!snapshots.has(name)) {
+    const loading = fetch(`./data/${name}.json`).then(response => {
+      if (!response.ok) throw new Error('snapshot unavailable');
+      return response.json();
+    }).then(data => {
+      const valid = name === 'medicines'
+        ? Array.isArray(data?.names) && Array.isArray(data?.ingredients)
+        : Array.isArray(data?.entries) && data.entries.length > 0;
+      if (!valid) throw new Error('empty snapshot');
+      return data;
+    }).catch(() => {
+      snapshots.delete(name);
+      return null;
+    });
+    snapshots.set(name, loading);
+  }
+  return snapshots.get(name);
 }
 
 function feedback(message) {
@@ -83,30 +90,13 @@ const badgeNotes = {
   unknownEntry: 'La scheda indicata non è stata trovata nei dati disponibili.'
 };
 
-function outcomeFor(result) {
-  if (result.destinationChanged) {
-    return ['pending', 'Si è aperto un altro sito', 'Fermati e confronta l’indirizzo aperto con la voce aggiornata del Ministero.'];
+function showSiteEvidence(result) {
+  const evidence = byId('seller-evidence');
+  evidence.hidden = !result;
+  if (!result) {
+    evidence.replaceChildren();
+    return;
   }
-  if (result.badgeState === 'different') {
-    return ['pending', 'Il logo rimanda alla scheda di un altro sito', 'Confronta i due indirizzi e consulta la voce aggiornata prima di acquistare.'];
-  }
-  if (result.badgeState === 'matching') {
-    return ['match', 'L’indirizzo coincide con la scheda', 'Per un acquisto reale, controlla la voce aggiornata del Ministero.'];
-  }
-  if (result.listing === 'listed') {
-    return ['pending', 'L’indirizzo compare nella copia dell’elenco', 'Per completare il controllo, confronta il sito con la scheda a cui rimanda il suo logo.'];
-  }
-  if (result.listing === 'unavailable') {
-    return ['pending', 'Copia dell’elenco non disponibile', 'Cerca l’indirizzo nell’elenco ufficiale o chiedi al farmacista.'];
-  }
-  return ['pending', 'L’indirizzo non compare nella copia dell’elenco', 'Lo stato rimane da verificare. Cerca l’indirizzo esatto nell’elenco aggiornato.'];
-}
-
-function showResult(result, focus) {
-  const [outcome, title, action] = outcomeFor(result);
-  resultPanel.dataset.outcome = outcome;
-  byId('outcome-title').textContent = title;
-  byId('outcome-detail').textContent = action;
   const [firstEntry] = result.entryHosts;
   const badgeDiffers = result.badgeState === 'different' && result.entryHosts.length === 1;
   const checkedHost = result.openedHost || result.host;
@@ -130,19 +120,45 @@ function showResult(result, focus) {
   const listing = result.destinationChanged ? registration[result.listing].replace('Indirizzo', 'Indirizzo aperto') : registration[result.listing];
   rows.push(evidenceRow(authority, listing));
   rows.push(evidenceRow('Controllo del logo', badgeNotes[result.badgeState]));
-  byId('seller-evidence').replaceChildren(...rows);
-  const source = demo ? 'Esempio inventato. Il registro simulato riguarda solo questo esercizio.'
-    : result.date ? `Fonte dei dati: Ministero della Salute, copia del ${result.date.split('-').reverse().join('/')}.`
-      : 'L’elenco aggiornato è consultabile sul sito del Ministero.';
-  byId('source-note').textContent = source;
+  evidence.replaceChildren(...rows);
+}
+
+function listItem(text) {
+  const item = document.createElement('li');
+  item.textContent = text;
+  return item;
+}
+
+function showResult(result, focus) {
+  resultPanel.dataset.outcome = { red: 'stop', amber: 'pending', green: 'match' }[result.verdict];
+  byId('outcome-title').textContent = result.reason;
+  byId('outcome-detail').textContent = result.action;
+  showSiteEvidence(result.site);
+
+  byId('offer-evidence').hidden = !result.hasOffer;
+  byId('offer-checks').replaceChildren(...(
+    result.checks.length ? result.checks.map(check => check.title)
+      : [result.offerUnavailable ? 'Copia dei dati AIFA non disponibile.' : 'Dal testo non emerge un regime di prescrizione verificabile.']
+  ).map(listItem));
+  byId('signal-list').replaceChildren(...result.signals.map(listItem));
+  const signals = byId('signals');
+  signals.open = false;
+  signals.hidden = result.signals.length === 0;
+  byId('source-note').textContent = result.sourceNote;
+  byId('source-note').hidden = !result.sourceNote;
+
   const official = byId('official-entry');
   official.href = result.officialUrl;
-  official.textContent = result.officialUrl === api.directory ? 'Apri l’elenco del Ministero' : 'Apri la scheda del Ministero';
-  const plainAddress = host => host.replaceAll('.', '[.]');
-  const openedAddress = result.destinationChanged ? ` L’indirizzo che si è aperto è ${plainAddress(result.openedHost)}.` : '';
-  const linkedAddress = badgeDiffers ? ` La scheda del logo riporta ${plainAddress(firstEntry)}.` : '';
-  const spokenHost = plainAddress(result.host);
-  reply = `${demo ? 'Esempio di prova. ' : ''}Ho controllato ${spokenHost}. ${title}.${openedAddress}${linkedAddress} ${source} ${action}\n\nElenco ufficiale: ${api.directory}`;
+  official.textContent = result.officialUrl === api.aifa ? 'Apri la banca dati AIFA'
+    : result.officialUrl === api.directory ? 'Apri l’elenco del Ministero' : 'Apri la scheda del Ministero';
+  const report = byId('report-email');
+  byId('report').hidden = !result.reportEmail;
+  report.removeAttribute('href');
+  if (result.reportEmail) {
+    const { to, subject, body } = result.reportEmail;
+    report.href = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+  reply = result.familyMessage;
   resultPanel.hidden = false;
   feedback('');
   if (focus) byId('outcome-title').focus();
@@ -151,11 +167,13 @@ function showResult(result, focus) {
 async function check(focus = true) {
   resetResult();
   const current = revision;
-  const input = { seller: seller.value, opened: opened.value, badge: badge.value, demo };
-  const initial = api.checkSeller({ ...input, register: demo ? api.demoRegister : null });
+  const input = { seller: seller.value, opened: opened.value, badge: badge.value, offerText: offerText.value, demo };
+  const initial = api.checkOffer({ ...input, register: demo ? api.demoRegister : null });
   if (initial.error) {
     const messages = {
+      empty: 'Incolla il link o il testo di un’offerta.',
       invalid: 'Incolla un indirizzo web completo.',
+      missingSite: 'Aggiungi il link del sito a cui appartiene il logo.',
       multiple: 'Ci sono più siti. Incolla un solo indirizzo nel campo.',
       realDemo: 'L’esempio usa indirizzi inventati. Per verificare un sito reale, torna alla verifica.'
     };
@@ -167,10 +185,13 @@ async function check(focus = true) {
     showResult(initial, focus);
     return;
   }
-  feedback('Cerco l’indirizzo nella copia dell’elenco…');
-  const register = await loadSnapshot();
+  feedback('Controllo i dati disponibili…');
+  const [register, medicines] = await Promise.all([
+    initial.site ? loadSnapshot('register') : null,
+    initial.hasOffer ? loadSnapshot('medicines') : null
+  ]);
   if (current !== revision) return;
-  showResult(api.checkSeller({ ...input, register }), focus);
+  showResult(api.checkOffer({ ...input, register, medicines }), focus);
 }
 
 form.addEventListener('submit', event => { event.preventDefault(); void check(); });
@@ -183,6 +204,8 @@ for (const button of document.querySelectorAll('[data-example]')) {
     seller.value = example.seller;
     opened.value = example.opened || '';
     badge.value = example.badge;
+    offerText.value = '';
+    byId('offer-field').open = false;
     byId('extra-addresses').open = Boolean(badge.value || opened.value);
     byId('reset-demo').hidden = false;
     modeNote('Esempio con siti inventati e un registro simulato.');
@@ -193,6 +216,7 @@ for (const button of document.querySelectorAll('[data-example]')) {
 byId('reset-demo').addEventListener('click', () => {
   demo = false;
   form.reset();
+  byId('offer-field').open = false;
   byId('extra-addresses').open = false;
   byId('reset-demo').hidden = true;
   modeNote('');
@@ -226,25 +250,44 @@ replyButton.addEventListener('click', async () => {
   box.hidden = false;
 });
 
-if (location.protocol === 'chrome-extension:') {
-  const captured = new URLSearchParams(location.hash.slice(1));
-  if (captured.has('site')) {
-    seller.value = captured.get('site');
-    opened.value = captured.get('opened') || '';
-    badge.value = captured.get('badge') || '';
-    byId('extra-addresses').open = Boolean(badge.value || opened.value);
-    const notes = {
-      badge: 'Chrome ha letto l’indirizzo aperto e un possibile link del logo. Se hai ricevuto un link diverso, incollalo nel primo campo.',
-      link: 'Indirizzo del link selezionato. Il suo logo potrà essere controllato dalla pagina aperta.',
-      ambiguous: 'Chrome ha trovato più collegamenti possibili. Incolla quello del logo che vuoi verificare.',
-      page: 'Chrome ha letto l’indirizzo aperto. Puoi aggiungere il link del logo o il link che ti hanno mandato.'
-    };
-    modeNote(notes[captured.get('source')] || notes.page);
-    history.replaceState(null, '', location.pathname);
-    void check(false);
+async function restoreCapture() {
+  const key = new URLSearchParams(location.hash.slice(1)).get('capture');
+  if (!key || !/^capture-[0-9a-f-]{36}$/i.test(key)) return;
+  const current = revision;
+  history.replaceState(null, '', location.pathname);
+  const storage = chrome.storage.session;
+  let input;
+  try {
+    input = (await storage.get(key))[key];
+    await storage.remove(key);
+  } catch {
+    if (revision === current) modeNote('Il testo selezionato non è disponibile. Puoi incollarlo qui.');
+    return;
   }
+  if (revision !== current) return;
+  if (!input || Date.now() - input.time > 120000) {
+    modeNote('Il collegamento di verifica è scaduto. Avvia un nuovo controllo dalla pagina.');
+    return;
+  }
+  seller.value = input.site || '';
+  opened.value = input.opened || '';
+  badge.value = input.badge || '';
+  offerText.value = input.text || '';
+  byId('extra-addresses').open = Boolean(badge.value || opened.value);
+  const notes = {
+    badge: 'Chrome ha letto la pagina e un possibile link del logo. Se hai ricevuto un link diverso, incollalo nel primo campo.',
+    link: 'Indirizzo del link selezionato. Il suo logo potrà essere controllato dalla pagina aperta.',
+    image: 'Indirizzo associato all’immagine. Puoi aggiungere il testo dell’offerta.',
+    selection: 'Testo selezionato. Se conosci il sito del venditore, aggiungi il link nel primo campo.',
+    ambiguous: 'Chrome ha trovato più collegamenti possibili. Incolla quello del logo che vuoi verificare.',
+    page: 'Chrome ha letto la pagina aperta. Puoi aggiungere il link del logo.'
+  };
+  modeNote(notes[input.source] || notes.page);
+  if (input.source === 'selection') byId('offer-field').open = true;
+  void check(false);
 }
 
+if (location.protocol === 'chrome-extension:') void restoreCapture();
 if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }

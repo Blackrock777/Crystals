@@ -19,7 +19,7 @@ test('a Telegram ad for Mounjaro without prescription is red', () => {
   assert.equal(s.channel, 'warn');
   assert.equal(s.tactics, 'warn');
   assert.ok(r.facts.products.some(p => p.name === 'Mounjaro'));
-  assert.equal(r.report.to, 'medicrime@aifa.gov.it');
+  assert.equal(r.report.to, 'qualita.prodotti@pec.aifa.gov.it');
   assert.match(r.reply.it, /^Papà, non comprare/);
 });
 
@@ -446,7 +446,7 @@ test('a prescription sale needs a named medicine and explicit sale evidence on t
   const offer = run({ text: 'Vendo amoxicillina 500 mg a 35 €. farmaciaporta.example' }, { register });
   assert.equal(offer.verdict, 'red');
   assert.deepEqual(offer.checks.filter(c => c.status === 'fail').map(c => c.source.url), ['https://medicinali.aifa.gov.it/']);
-  assert.equal(offer.report.to, 'medicrime@aifa.gov.it');
+  assert.equal(offer.report.to, 'qualita.prodotti@pec.aifa.gov.it');
   const unrelated = run({ text: 'Amoxicillina 500 mg, 35 €\nEutirox: informazioni sulla ricetta' });
   assert.deepEqual(unrelated.checks.filter(c => c.status === 'fail').map(c => c.title.it), ['Amoxicillina: serve la ricetta']);
 });

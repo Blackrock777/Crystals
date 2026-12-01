@@ -1,9 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Secondo Clic · Verifica farmacia",
-  "description": "Confronta l’indirizzo selezionato con la copia dell’elenco del Ministero.",
-  "version": "1.0.0",
-  "permissions": ["activeTab", "contextMenus", "scripting"],
-  "background": { "service_worker": "chrome-seller-check.js" },
-  "action": { "default_title": "Secondo Clic · Verifica la pagina" }
+  "description": "Verifica localmente un sito, un link o un’offerta usando le fonti del Ministero e di AIFA.",
+  "version": "1.1.0",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "scripting",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "chrome-seller-check.js"
+  },
+  "action": {
+    "default_title": "Secondo Clic · Verifica la pagina"
+  }
 }
