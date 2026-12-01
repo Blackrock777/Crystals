@@ -30,7 +30,7 @@ test('the badge and exact registered seller must identify the same entry', () =>
 test('a government homepage, unknown entry code and missing snapshot stay unverified', () => {
   assert.equal(check('farmaciaporta.test', 'https://www.salute.gov.it/').badgeState, 'noEntry');
   assert.equal(check('farmaciaporta.test', entry('P1&VOLID=Q1')).badgeState, 'noEntry');
-  assert.equal(check('farmaciaporta.test', entry('P1&useMode=')).badgeState, 'noEntry');
+  assert.equal(check('farmaciaporta.test', 'https://www.salute.gov.it/portale/temi/p2_6.jsp?id=4402').badgeState, 'noEntry');
   assert.equal(check('farmaciaporta.test', entry('NEWMISSING')).badgeState, 'unknownEntry');
   assert.equal(check('farmaciaporta.test', entry('P1', 'salute.gov.it.example')).badgeState, 'otherSource');
   assert.equal(check('farmaciaporta.test', entry('P1'), null).listing, 'unavailable');
@@ -69,7 +69,8 @@ test('one engine combines medicine restrictions and seller evidence with separat
     ['matching seller and badge', sameSite, 'green'],
     ['matching seller with sales pressure', { ...sameSite, offerText: 'Solo oggi, paghi in crypto.' }, 'green'],
     ['matching badge and explicit prescription offer', { ...sameSite, offerText: prescriptionOffer }, 'red'],
-    ['only a seller address', { ...sameSite, badge: '' }, 'amber'],
+    ['an exact registered address without a logo link', { ...sameSite, badge: '' }, 'green'],
+    ['a registered address whose logo leads elsewhere', { ...sameSite, badge: 'https://altro.test/logo' }, 'amber'],
     ['known badge for another seller', { ...sameSite, badge: entry('Q1') }, 'red'],
     ['same name plus a shop suffix imitates a listed seller', { ...sameSite, seller: 'farmaciaporta-shop.test', badge: '' }, 'red'],
     ['not in the dated register', { ...sameSite, seller: 'farmaciapiana.test', badge: '' }, 'red'],
@@ -83,7 +84,7 @@ test('one engine combines medicine restrictions and seller evidence with separat
     ['missing register', { ...sameSite, register: null }, 'amber']
   ];
   for (const [label, input, verdict] of cases) assert.equal(checkOffer(input).verdict, verdict, label);
-  const lookalike = checkOffer(cases[5][1]);
+  const lookalike = checkOffer(cases.find(([label]) => /shop suffix/.test(label))[1]);
   assert.match(lookalike.reason, /imita/);
   assert.match(lookalike.action, /farmaciaporta\.test/);
   const warning = checkOffer(cases[1][1]);
@@ -190,4 +191,15 @@ test('search engines, social networks, chats and shorteners are not judged as se
   }
   // A prescription medicine offered on a social network is still red.
   assert.equal(checkOffer({ seller: 'https://www.instagram.com/x ' + prescriptionOffer, register, medicines }).verdict, 'red');
+});
+
+test('the real logo links of a listed pharmacy, human and veterinary, give green', () => {
+  const real = require('../../dist/data/register.json');
+  const human = 'https://www.salute.gov.it/portale/temi/p2_6.jsp?lingua=italiano&id=4402&area=farmaci&menu=online&VOLID=F14473';
+  const vet = 'https://www.salute.gov.it/portale/medicinaliVeterinari/include/soggettoAutorizzatoVenditaOnlineFarmaciVeterinariMDS.jsp?VOLID=F14473';
+  for (const badge of [human, vet, '']) {
+    const result = checkOffer({ seller: 'https://www.farmaciaitalia.it/', badge, register: real });
+    assert.equal(result.verdict, 'green', badge || 'no logo link');
+  }
+  assert.equal(checkSeller({ seller: 'farmaciaitalia.it', badge: human, register: real }).badgeState, 'matching');
 });

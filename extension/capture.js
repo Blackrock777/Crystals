@@ -5,7 +5,6 @@
   'use strict';
 
   const MINISTRY = new Set(['salute.gov.it', 'www.salute.gov.it']);
-  const ENTRY_PATH = /^\/(?:logocommercioelettronico\/cercasitoecomm|portale\/temi\/ecommerce_farmaci_integrazione\.jsp)$/i;
   // Words that name the EU common logo, not a shop's own logo ("logo-farmacia-rossi.png").
   const LOGO_WORDS = /\b(?:logo[\s_-]*(?:comune|ministero|ministeriale|ue|eu)|(?:eu|ue)[\s_-]*(?:common[\s_-]*)?logo|common[\s_-]*logo|bollino[\s_-]*(?:ue|eu|ministero|ministeriale)?|elenco[\s_-]*(?:ufficiale|ministero)|vendita[\s_-]*online[\s_-]*autorizzata)\b/i;
   const MAX_TEXT = 12000;
@@ -20,7 +19,13 @@
   // opens another: it is reported as text so the check can point out the trick.
   const hidesAddress = url => Boolean(url && (url.username || url.password));
 
-  const isMinistryEntry = url => MINISTRY.has(url.hostname) && ENTRY_PATH.test(url.pathname);
+  // The Ministry's logo links use several pages (p2_6.jsp, CercaSitoEComm, the veterinary
+  // register...). What identifies the seller is the single VOLID entry code.
+  const volidOf = url => {
+    const ids = [...url.searchParams].filter(([key]) => key.toLowerCase() === 'volid').map(([, v]) => v.trim().toUpperCase());
+    return ids.length === 1 && /^[A-Z0-9]{1,24}$/.test(ids[0]) ? ids[0] : null;
+  };
+  const isMinistryEntry = url => MINISTRY.has(url.hostname) && Boolean(volidOf(url));
 
   // candidates: [{ href, label }] read from linked images on the page.
   // Links straight to a Ministry entry win; wording is only a fallback, and a link back to
@@ -32,9 +37,11 @@
       if (url) urls.push({ url, label: String(candidate.label || '') });
     }
     const distinct = list => [...new Set(list.map(({ url }) => url.href))];
-    const entries = distinct(urls.filter(({ url }) => isMinistryEntry(url)));
-    if (entries.length === 1) return { badge: minimiseBadgeLink(entries[0]) };
-    if (entries.length > 1) return { ambiguous: true };
+    // A human and a veterinary logo for the same seller share one entry code: one badge.
+    const entries = urls.filter(({ url }) => isMinistryEntry(url));
+    const codes = [...new Set(entries.map(({ url }) => volidOf(url)))];
+    if (codes.length === 1) return { badge: minimiseBadgeLink(entries[0].url.href) };
+    if (codes.length > 1) return { ambiguous: true };
     const worded = distinct(urls.filter(({ url, label }) => url.origin !== pageOrigin && LOGO_WORDS.test(label)));
     if (worded.length === 1) return { badge: minimiseBadgeLink(worded[0]) };
     if (worded.length > 1) return { ambiguous: true };
@@ -48,7 +55,7 @@
     if (!isMinistryEntry(url)) return url.origin;
     const useful = new URLSearchParams();
     for (const [key, val] of url.searchParams) {
-      if (/^(volid|usemode)$/i.test(key)) useful.append(key, val.slice(0, 40));
+      if (/^volid$/i.test(key)) useful.append(key, val.slice(0, 40));
     }
     return (url.origin + url.pathname + '?' + useful).slice(0, 500);
   }

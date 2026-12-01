@@ -6,7 +6,6 @@
   const ministry = new Set(['www.salute.gov.it', 'salute.gov.it']);
   const exampleAuthority = 'registro-farmacie.example';
   const entryPath = '/logocommercioelettronico/cercasitoecomm';
-  const legacyEntryPath = '/portale/temi/ecommerce_farmaci_integrazione.jsp';
   const codePattern = /^[a-z0-9]{1,24}$/i;
   const hostPattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.?$/i;
 
@@ -91,14 +90,10 @@
     // the entry code is still checked against the snapshot.
     if (!isAuthority) return { state: 'otherSource', host: url.hostname };
 
-    const path = url.pathname.toLowerCase();
-    const params = name => [...url.searchParams].filter(([key]) => key.toLowerCase() === name).map(([, val]) => val);
-    const ids = params('volid');
-    const modes = params('usemode');
-    const detailRoute = path === entryPath && modes.length === 1 && modes[0].toLowerCase() === 'getdettaglio';
-    if (!(detailRoute || path === legacyEntryPath) || ids.length !== 1 || !codePattern.test(ids[0])) {
-      return { state: 'noEntry', host: url.hostname };
-    }
+    // Real logos link to several Ministry pages (p2_6.jsp, CercaSitoEComm, the veterinary
+    // register). The page does not matter; one VOLID entry code identifies the seller.
+    const ids = [...url.searchParams].filter(([key]) => key.toLowerCase() === 'volid').map(([, val]) => val.trim());
+    if (ids.length !== 1 || !codePattern.test(ids[0])) return { state: 'noEntry', host: url.hostname };
     return { state: 'entry', host: url.hostname, code: ids[0].toUpperCase() };
   }
 
@@ -175,9 +170,10 @@
         imitation: d => ['L’indirizzo imita una farmacia autorizzata', `Somiglia a ${d}, che è nell’elenco, ma non è lo stesso indirizzo. Non acquistare.`],
         missing: ['Il sito non è nell’elenco del Ministero', 'In Italia può vendere farmaci online solo chi è nell’elenco ufficiale. Non acquistare: chiedi al farmacista.'],
         redirected: ['Si è aperto un altro sito', 'Il link porta a un indirizzo diverso. Controlla quello aperto prima di acquistare.'],
-        green: ['Il sito è nell’elenco del Ministero', 'Il logo porta alla sua scheda ufficiale. Online può vendere solo medicinali senza ricetta.'],
+        green: ['Il sito è nell’elenco del Ministero', 'L’indirizzo coincide con una farmacia autorizzata alla vendita online. Online può vendere solo medicinali senza ricetta.'],
+        greenLogo: ['Il sito è nell’elenco del Ministero', 'L’indirizzo coincide e il logo porta alla sua scheda ufficiale. Online può vendere solo medicinali senza ricetta.'],
         listedNoAifa: ['Il sito è nell’elenco. Il medicinale è da verificare', 'I dati AIFA non sono disponibili ora. Chiedi al farmacista se il medicinale richiede la ricetta.'],
-        listed: ['Il sito è nell’elenco. Il logo non è verificato', 'Sul sito, il logo deve aprire la sua scheda sul sito del Ministero. Controllalo prima di acquistare.'],
+        listed: ['Il sito è nell’elenco, ma il logo non porta alla sua scheda', 'Il logo europeo deve aprire la scheda del sito sul portale del Ministero. Apri la scheda ufficiale qui sotto prima di acquistare.'],
         unavailable: ['Elenco del Ministero non disponibile', 'Cerca l’indirizzo nell’elenco ufficiale o chiedi al farmacista.'],
         offer: ['Offerta da verificare', 'Chiedi al farmacista. Per controllare anche il venditore, aggiungi il link del sito.'],
         platform: {
@@ -225,9 +221,10 @@
         imitation: d => ['The address imitates an authorised pharmacy', `It looks like ${d}, which is on the register, but it is not the same address. Don’t buy.`],
         missing: ['The site is not on the Ministry register', 'In Italy only sellers on the official register may sell medicines online. Don’t buy: ask a pharmacist.'],
         redirected: ['The link opened another site', 'The link leads to a different address. Check the one that opened before buying.'],
-        green: ['The site is on the Ministry register', 'Its logo opens its own official entry. Online it may only sell non-prescription medicines.'],
+        green: ['The site is on the Ministry register', 'The address matches a pharmacy authorised to sell online. Online it may only sell non-prescription medicines.'],
+        greenLogo: ['The site is on the Ministry register', 'The address matches and its logo opens its own official entry. Online it may only sell non-prescription medicines.'],
         listedNoAifa: ['The site is on the register. The medicine needs checking', 'AIFA data is unavailable right now. Ask a pharmacist whether the medicine needs a prescription.'],
-        listed: ['The site is on the register. The logo is not checked', 'On the site, the logo must open its own entry on the Ministry site. Check it before buying.'],
+        listed: ['The site is on the register, but its logo doesn’t open its entry', 'The EU logo must open the site’s entry on the Ministry portal. Open the official entry below before buying.'],
         unavailable: ['Ministry register unavailable', 'Look up the address on the official register or ask a pharmacist.'],
         offer: ['Offer to check', 'Ask a pharmacist. To check the seller too, add the site’s link.'],
         platform: {
@@ -273,8 +270,12 @@
     if (site?.similar?.strong) return ['red', ...v.imitation(site.similar.domain)];
     if (site?.listing === 'missing') return ['red', ...v.missing];
     if (site?.destinationChanged) return ['amber', ...v.redirected];
-    if (site?.badgeState === 'matching' && !offerUnavailable) return ['green', ...v.green];
-    if (site?.badgeState === 'matching') return ['amber', ...v.listedNoAifa];
+    // An exact match with a registered address is the official fact. The EU logo only adds
+    // evidence when it is there: opening the same entry confirms it, another entry is red
+    // (above), a logo that leads elsewhere is amber.
+    const listedOk = site?.badgeState === 'matching' || (site?.listing === 'listed' && site.badgeState === 'notProvided');
+    if (listedOk && offerUnavailable) return ['amber', ...v.listedNoAifa];
+    if (listedOk) return ['green', ...(site.badgeState === 'matching' ? v.greenLogo : v.green)];
     if (site?.listing === 'listed') return ['amber', ...v.listed];
     if (site?.listing === 'unavailable') return ['amber', ...v.unavailable];
     return ['amber', ...v.offer];

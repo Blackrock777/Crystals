@@ -16,7 +16,7 @@ test('the Ministry entry link wins over the shop\'s own header logo', () => {
     { href: origin + '/', label: 'logo-farmacia-porta.png' },
     { href: entry('P1'), label: 'bollino' }
   ], origin);
-  assert.equal(picked.badge, 'https://www.salute.gov.it/LogoCommercioElettronico/CercaSitoEComm?useMode=getDettaglio&VOLID=P1');
+  assert.equal(picked.badge, 'https://www.salute.gov.it/LogoCommercioElettronico/CercaSitoEComm?VOLID=P1');
 });
 
 test('an http copy of the logo link is still read, and tracking parameters are dropped', () => {
@@ -62,4 +62,14 @@ test('the package holds only the check, with no holders, VAT numbers or inline s
   assert.ok(medicines.names.every(row => row.length === 4));
   const register = JSON.parse(await readFile(out + '/data/register.json', 'utf8'));
   assert.ok(register.entries.every(e => !('vat' in e) && !('legalName' in e)));
+});
+
+test('a page with both the human and the veterinary Ministry logo has one badge', () => {
+  const site = 'https://www.farmaciaitalia.it';
+  const picked = pickBadge([
+    { href: site + '/', label: 'logo farmacia italia' },
+    { href: 'https://www.salute.gov.it/portale/temi/p2_6.jsp?lingua=italiano&id=4402&area=farmaci&menu=online&VOLID=F14473', label: '' },
+    { href: 'https://www.salute.gov.it/portale/medicinaliVeterinari/include/soggettoAutorizzatoVenditaOnlineFarmaciVeterinariMDS.jsp?VOLID=F14473', label: '' }
+  ], site);
+  assert.match(picked.badge, /^https:\/\/www\.salute\.gov\.it\/portale\/temi\/p2_6\.jsp\?VOLID=F14473$/);
 });
