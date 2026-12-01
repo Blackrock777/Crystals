@@ -70,14 +70,14 @@ test('one engine combines medicine restrictions and seller evidence with separat
     ['matching seller with sales pressure', { ...sameSite, offerText: 'Solo oggi, paghi in crypto.' }, 'green'],
     ['matching badge and explicit prescription offer', { ...sameSite, offerText: prescriptionOffer }, 'red'],
     ['an exact registered address without a logo link', { ...sameSite, badge: '' }, 'green'],
-    ['a registered address whose logo leads elsewhere', { ...sameSite, badge: 'https://altro.test/logo' }, 'amber'],
-    ['known badge for another seller', { ...sameSite, badge: entry('Q1') }, 'red'],
+    ['a logo leading elsewhere changes nothing: the address decides', { ...sameSite, badge: 'https://altro.test/logo' }, 'green'],
+    ['a logo copied from another seller changes nothing: the address decides', { ...sameSite, badge: entry('Q1') }, 'green'],
     ['same name plus a shop suffix imitates a listed seller', { ...sameSite, seller: 'farmaciaporta-shop.test', badge: '' }, 'red'],
     ['not in the dated register', { ...sameSite, seller: 'farmaciapiana.test', badge: '' }, 'red'],
     ['destination changed to another listed seller', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('Q1') }, 'amber'],
-    ['copied badge outranks a changed destination', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('P1') }, 'red'],
-    ['bare medicine question', { seller: medicineQuestion, medicines }, 'amber'],
-    ['completed purchase is not an offer', { seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }, 'amber'],
+    ['a changed destination to another listed seller', { ...sameSite, opened: 'farmaciaporto.test', badge: entry('P1') }, 'amber'],
+    ['a question about a prescription medicine gets the same answer', { seller: medicineQuestion, medicines }, 'red'],
+    ['a prescription medicine gets the same answer even in a retold purchase', { seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }, 'red'],
     ['offer text without website', { offerText: prescriptionOffer, medicines }, 'red'],
     ['offer text and missing medicine data', { ...sameSite, offerText: prescriptionOffer, medicines: null }, 'amber'],
     ['signals without medicine or seller', { offerText: 'Solo oggi, paghi in crypto.', medicines }, 'info'],
@@ -93,7 +93,7 @@ test('one engine combines medicine restrictions and seller evidence with separat
   const offer = checkOffer({ ...sameSite, offerText: prescriptionOffer + ' Codice cliente 3123.' });
   assert.equal(offer.reportEmail.to, 'qualita.prodotti@pec.aifa.gov.it');
   assert.equal(checkOffer({ ...sameSite, seller: 'farmaciapiana.test', badge: '' }).reportEmail, null, 'absence from the list alone prepares no report');
-  assert.ok(checkOffer({ ...sameSite, badge: entry('Q1') }).reportEmail, 'a copied logo does');
+  assert.ok(checkOffer({ ...sameSite, seller: 'farmaciaporta-shop.test', badge: '' }).reportEmail, 'an imitation does');
   assert.equal(checkOffer(sameSite).reportEmail, null);
   assert.doesNotMatch(offer.reportEmail.body + offer.familyMessage, /Codice cliente/);
   assert.match(offer.familyMessage, /porta|AIFA/);
@@ -115,7 +115,7 @@ test('a prescription medicine and its price on separate lines of a shop page is 
 test('a review saying "ho comprato" does not cancel red on a captured page, only in a retold message', () => {
   const page = 'Amoxicillina 1 g\n€ 12\nRecensioni: ho comprato e mi è arrivato presto';
   assert.equal(checkOffer({ offerText: page, medicines, capture: true }).verdict, 'red');
-  assert.equal(checkOffer({ seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }).verdict, 'amber');
+  assert.equal(checkOffer({ seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }).verdict, 'red');
 });
 
 test('findings name the active ingredient, never a trade name', () => {
@@ -218,8 +218,8 @@ test('a selected search result is checked with the seller address inside it', ()
 
 test('every result says what was found in plain words', () => {
   const plain = input => checkOffer({ medicines, register, ...input });
-  assert.equal(plain({ offerText: 'Ozempic 0,25 mg penna' }).reason, 'Questo medicinale richiede la ricetta');
-  assert.match(plain({ offerText: 'Paracetamolo 500 mg 20 compresse 4 €' }).reason, /manca il sito del venditore/);
+  assert.equal(plain({ offerText: 'Ozempic 0,25 mg penna' }).reason, 'Questo medicinale si vende solo con la ricetta');
+  assert.equal(plain({ offerText: 'Paracetamolo 500 mg 20 compresse 4 €' }).reason, 'Questo medicinale non richiede la ricetta');
   assert.equal(plain({ offerText: 'ciao come stai' }).reason, 'Non abbiamo trovato niente da controllare');
 });
 
@@ -301,4 +301,27 @@ test('two sellers in one message are not judged as one, and an old register copy
   assert.equal(missing.verdict, 'red');
   assert.equal(missing.reportEmail, null);
   assert.ok(checkOffer({ seller: 'farmacia-appena-autorizzata.example', offerText: 'Amoxicillina 1 g 12 compresse 19 €', register: real, medicines }).reportEmail);
+});
+
+test('one answer per kind of medicine, and a listed pharmacy page is checked as a seller, not as a catalogue', () => {
+  const real = require('../../dist/data/register.json');
+  const run = input => checkOffer({ register: real, medicines, ...input });
+  // No prescription needed: green, labelled as such, never "be careful".
+  const otc = run({ offerText: 'Paracetamolo 500 mg 20 compresse' });
+  assert.equal(otc.verdict, 'green');
+  assert.equal(otc.labelKey, 'verdict.noRx');
+  // Prescription-only: red with the same reason whether offered, asked about or just named.
+  for (const offerText of ['Ozempic 0,25 mg penna', 'Ozempic 0,25 mg 89 € senza ricetta', 'Serve la ricetta per Ozempic?']) {
+    const result = run({ offerText });
+    assert.equal(result.verdict, 'red', offerText);
+    assert.equal(result.reason, 'Questo medicinale si vende solo con la ricetta', offerText);
+    assert.equal(result.checks[0].status, 'fail', 'the deciding finding is listed first');
+  }
+  // Right-click on a whole page of a listed pharmacy: its catalogue may list prescription
+  // products for reservation; the page is not one offer, so the seller decides.
+  const page = run({ seller: 'farmaciaitalia.it', opened: 'farmaciaitalia.it', capture: true,
+    offerText: 'Bacillus clausii 2 miliardi 10 flaconcini 12 €\nXilometazolina spray 6 €\nOzempic 0,25 mg penna 89 €' });
+  assert.equal(page.verdict, 'green');
+  // The same product selected and right-clicked is red.
+  assert.equal(run({ seller: 'farmaciaitalia.it', offerText: 'Ozempic 0,25 mg penna 89 €' }).verdict, 'red');
 });

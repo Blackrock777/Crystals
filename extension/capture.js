@@ -99,9 +99,7 @@
     const input = { site: page.hostname, opened: page.hostname, source: 'page', capture: true };
     if (!evidence || evidence.origin !== page.origin) return input;
     input.text = String(evidence.text || '').slice(0, MAX_TEXT);
-    const picked = pickBadge(evidence.candidates, page.origin);
-    if (picked.badge) { input.badge = picked.badge; input.source = 'badge'; }
-    else if (picked.ambiguous) input.source = 'ambiguous';
+    // The EU logo is not read: anyone can paste a copy of it. The address decides.
     return input;
   }
 
