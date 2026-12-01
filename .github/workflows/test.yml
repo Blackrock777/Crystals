@@ -1,0 +1,27 @@
+name: Tests
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm --prefix tools/browser-tests ci
+      - run: npm --prefix server ci
+      - name: Unit tests (engine, seller check, extension package)
+        run: cd tools/browser-tests && node --test engine.test.mjs seller-evidence.test.mjs extension.test.mjs
+      - name: Browser tests (installed Chrome)
+        run: cd tools/browser-tests && node --test *.test.mjs
+      - name: Server tests
+        run: npm --prefix server test
+      - name: Build the extension
+        run: node tools/build-extension.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: il-clic-giusto-extension
+          path: build/extension

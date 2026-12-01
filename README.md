@@ -1,25 +1,50 @@
-# Crystals
+# Il Clic Giusto
+
+**Prima di comprare un farmaco online, fai il clic giusto.** A right-click in Chrome (or a paste on the phone) checks a pharmacy site, a link or an ad against the Ministry of Health register of authorised online sellers and the AIFA medicines database, on the device. Nothing is sent anywhere.
 
 Crystals starts from an existing Secondo Clic rehearsal. The code and assets in the initial import predate this repository.
 
-Secondo Clic checks a forwarded medicine offer. Paste a link or the offer text. The checker compares the seller’s exact address with the dated Ministry snapshot and checks the named medicine against the bundled AIFA data. If a page has already opened, add its address from the browser bar. Adding the link behind the EU logo shows which seller’s record it covers.
+## How the answer is decided
 
-## Phone and Chrome
+The colour comes only from official facts. Warning phrases ("solo oggi", "spedizione discreta", crypto payments, domain age) are listed as *segnali da notare* and never change it.
 
-Serve the app from this folder with `python3 -m http.server -d dist 8080`. Open [the checker](http://localhost:8080/) and choose **Prova un esempio con un sito inventato** for the four fictional cases. The examples can also run from the local `dist/seller-check.html` file. Real checks use the bundled data when served over HTTP or opened inside the extension. The card gives the source date, separates warning phrases from findings, and lets you share a concise reply.
-
-To load the extension, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked**, and select this project’s `dist` folder. Choose **Verifica con Secondo Clic** in the right-click menu.
-
-| What you select | What it checks |
+| Result | When |
 | --- | --- |
-| A page or the toolbar button | The open address, visible text, and a possible badge link |
-| A link | Its address, without opening the seller |
-| Selected text | The medicine and warning phrases in the selection |
-| An image | Its linked address or the page address |
+| **Non acquistare** (red) | A medicine that AIFA lists as prescription-only (no non-prescription pack exists for that active ingredient) or an unauthorised substance is offered for sale · the EU logo opens another seller's Ministry entry · the address imitates a listed seller (one letter off, an added "-shop", another TLD, look-alike letters from another alphabet) · the address is not in the dated register |
+| **Controlli ufficiali superati** (green) | The exact address is in the register **and** its EU logo opens that address's own entry, and no prescription-only medicine is offered |
+| **Fermati e verifica** (amber) | Everything else: listed but logo not checked, the link opened a different site, data unavailable, a question rather than an offer |
 
-The extension hands the result tab a temporary capture stored in Chrome session memory and removes it when opened. The captured text is editable. [Chrome’s temporary tab access](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab) · [Chrome session storage](https://developer.chrome.com/docs/extensions/reference/api/storage#property-session)
+Findings name the active ingredient, never a trade name. Every result shows the data dates, a message to send to the family, a note for the pharmacist and, when red, a pre-filled report to AIFA. Emergencies: 112.
 
-A matching badge confirms which address the entry covers. A confirmed prescription offer or a badge tied to a different address asks the user to stop. A missing entry in the dated copy or a lookalike leaves the seller unverified. For a confirmed prescription offer, the card can open a draft at AIFA’s published reporting address for online sales. [AIFA reporting instructions](https://www.aifa.gov.it/it/contrasto-al-crimine-farmaceutico)
+## Chrome extension
+
+```bash
+npm run build:extension        # writes build/extension (about 1.6 MB)
+```
+
+Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select `build/extension`. On first install a consent page explains what is read. Then right-click a page, a link, an image or selected text and choose **Verifica con il clic giusto**.
+
+| What you right-click | What it checks |
+| --- | --- |
+| A page (or the toolbar button) | The address, the visible text and the link behind the EU logo (a link to a Ministry entry is preferred over any image named "logo") |
+| A link | Its address, without opening it. A link that hides its real address after an `@` is flagged |
+| Selected text | The medicines and warning phrases in it |
+| An image | The link around it, or the page address |
+
+Permissions: `activeTab`, `contextMenus`, `scripting`, `storage`. No host permissions: a page is read only after a right-click. The package ships only the check: the slimmed register (no VAT numbers or legal names) and AIFA data (no company names). Source: `extension/` plus the shared files listed in `tools/build-extension.mjs`.
+
+## Phone and web
+
+Serve `dist/` (`python3 -m http.server -d dist 8080`) and open http://localhost:8080/. The same engine runs in the page: paste a link or a message, or share to it from another app (Android share target, `?text=` / `?url=`). **Prova con un esempio inventato** runs four fictional cases with a simulated register. An **A+** button enlarges the text.
+
+## Tests
+
+```bash
+npm run test:unit    # engine, seller check, extension capture and package (no browser)
+npm test             # everything, including browser tests with the installed Chrome
+```
+
+CI runs all of them on every push (`.github/workflows/test.yml`) and uploads the built extension.
 
 ## Beautiful Hack rehearsal · 1 December 2026
 
