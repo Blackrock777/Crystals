@@ -73,3 +73,16 @@ test('a page with both the human and the veterinary Ministry logo has one badge'
   ], site);
   assert.match(picked.badge, /^https:\/\/www\.salute\.gov\.it\/portale\/temi\/p2_6\.jsp\?VOLID=F14473$/);
 });
+
+test('a right-clicked Google ad is checked at the shop it advertises', () => {
+  const page = 'https://www.google.com/search?q=ozempic';
+  const ad = 'https://www.google.com/aclk?sa=L&ai=DChsSEwj&ase=2&gclid=x';
+  const origin = 'https://www.google.com';
+  assert.deepEqual(buildInput({ linkUrl: ad }, page, { origin, card: { destination: 'https://www.shop-farmaci.test/ozempic?utm=1', text: '' } }),
+    { site: 'www.shop-farmaci.test/ozempic?utm=1', source: 'adCard' });
+  assert.deepEqual(buildInput({ linkUrl: ad }, page, { origin, card: { destination: '', text: 'Sponsorizzato\nshop-farmaci.test\nOzempic 0,25 mg a 89 €' } }),
+    { text: 'Sponsorizzato\nshop-farmaci.test\nOzempic 0,25 mg a 89 €', source: 'adCard' });
+  assert.equal(buildInput({ linkUrl: ad }, page, null).source, 'link');
+  // A card read on another page is never trusted.
+  assert.equal(buildInput({ linkUrl: ad }, page, { origin: 'https://altro.test', card: { destination: 'https://x.test/' } }).source, 'link');
+});

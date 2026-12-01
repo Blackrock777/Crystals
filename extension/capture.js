@@ -60,6 +60,21 @@
     return (url.origin + url.pathname + '?' + useful).slice(0, 500);
   }
 
+  // Ad and redirect links on search pages hide the shop. For these, the extension also reads
+  // the ad's card on the page (its destination attribute and the address it displays).
+  const SEARCH_LINK = /(?:^|\.)(?:google\.[a-z.]{2,6}|googleadservices\.com|doubleclick\.net|bing\.com)$/i;
+  const hidesSeller = url => Boolean(url && SEARCH_LINK.test(url.hostname));
+
+  // card: { destination, text } read around the clicked link, or null.
+  function fromCard(card) {
+    const destination = httpUrl(card?.destination);
+    if (destination && !hidesSeller(destination)) {
+      return { site: (destination.hostname + destination.pathname + destination.search).slice(0, 2000), source: 'adCard' };
+    }
+    const text = String(card?.text || '').trim();
+    return text ? { text: text.slice(0, 4000), source: 'adCard' } : null;
+  }
+
   // info: chrome.contextMenus OnClickData (or {} for the toolbar button).
   // evidence: what the page script returned, or null when the page could not be read.
   function buildInput(info, pageUrl, evidence) {
@@ -75,7 +90,11 @@
     }
     // The path and query travel too, so a wrapped link ("google.com/url?q=…") can be
     // unwrapped to the real seller. The port is dropped: it is not part of the seller.
-    if (info?.linkUrl) return link ? { site: (link.hostname + link.pathname + link.search).slice(0, 2000), source: 'link' } : null;
+    if (info?.linkUrl) {
+      if (!link) return null;
+      const card = hidesSeller(link) && evidence?.origin === page?.origin ? fromCard(evidence.card) : null;
+      return card || { site: (link.hostname + link.pathname + link.search).slice(0, 2000), source: 'link' };
+    }
     if (!page) return null;
     const input = { site: page.hostname, opened: page.hostname, source: 'page', capture: true };
     if (!evidence || evidence.origin !== page.origin) return input;
@@ -86,7 +105,7 @@
     return input;
   }
 
-  const api = { httpUrl, pickBadge, minimiseBadgeLink, buildInput, LOGO_WORDS };
+  const api = { httpUrl, pickBadge, minimiseBadgeLink, buildInput, hidesSeller, LOGO_WORDS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.ClicCapture = api;
 })(globalThis);

@@ -44,6 +44,17 @@ function readPage() {
   return { origin: location.origin, candidates, text: (main?.innerText || '').slice(0, 12000) };
 }
 
+// Runs in the page for a right-clicked ad or redirect link: the destination Google keeps on
+// the link (data-pcu) and the text of the ad card, which shows the shop's address.
+function readLinkCard(href) {
+  const anchor = [...document.querySelectorAll('a[href]')].find(a => a.href === href);
+  if (!anchor) return { origin: location.origin, card: null };
+  const destination = (anchor.getAttribute('data-pcu') || anchor.getAttribute('data-rw') || '').split(',')[0].trim();
+  let box = anchor;
+  for (let i = 0; i < 6 && box.parentElement && (box.innerText || '').length < 80; i++) box = box.parentElement;
+  return { origin: location.origin, card: { destination: destination.slice(0, 1000), text: (box.innerText || anchor.innerText || '').slice(0, 4000) } };
+}
+
 async function hasConsent() {
   const { consent } = await chrome.storage.local.get('consent');
   return consent === true;
@@ -64,6 +75,15 @@ async function openCheck(tab, info) {
       evidence = injection?.result || null;
     } catch {
       // Restricted pages (Web Store, PDFs) still get the address-only check.
+    }
+  }
+  const link = info.linkUrl && ClicCapture.httpUrl(info.linkUrl);
+  if (link && ClicCapture.hidesSeller(link) && Number.isInteger(tab?.id)) {
+    try {
+      const [injection] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: readLinkCard, args: [info.linkUrl] });
+      evidence = injection?.result || null;
+    } catch {
+      // Without access to the page the link alone is checked.
     }
   }
   const input = ClicCapture.buildInput(info, pageUrl, evidence);

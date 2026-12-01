@@ -221,3 +221,17 @@ test('every result says what was found in plain words', () => {
   assert.match(plain({ offerText: 'Paracetamolo 500 mg 20 compresse 4 €' }).reason, /manca il sito del venditore/);
   assert.equal(plain({ offerText: 'ciao come stai' }).reason, 'Non abbiamo trovato niente da controllare');
 });
+
+test('a Google ad link without its destination says the seller is hidden', () => {
+  const result = checkOffer({ seller: 'https://www.google.com/aclk?sa=L&ai=DChsSEwj&ase=2&gclid=Cj0', register, medicines });
+  assert.equal(result.site.platform, 'ad');
+  assert.equal(result.verdict, 'amber');
+  assert.match(result.reason, /annuncio di Google/);
+  const withDestination = checkSeller({ seller: 'https://www.googleadservices.com/pagead/aclk?sa=L&adurl=' + encodeURIComponent('https://www.farmaciaporta.test/x'), register });
+  assert.equal(withDestination.host, 'www.farmaciaporta.test');
+  assert.equal(withDestination.listing, 'listed');
+  // The text of an ad card, with the shop's address, is checked like a selection.
+  const card = checkOffer({ offerText: 'Sponsorizzato\nwww.farmacia-nebbia-online.test\nAmoxicillina 1 g a 19 €', register, medicines });
+  assert.equal(card.site.host, 'www.farmacia-nebbia-online.test');
+  assert.equal(card.verdict, 'red');
+});

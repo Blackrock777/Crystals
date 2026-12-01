@@ -22,7 +22,7 @@ let siteFromText = false;
 // The note above the form after a right-click, in the current language.
 function showCaptureNote() {
   if (!captureNote) return;
-  const source = ['badge', 'link', 'image', 'selection', 'ambiguous', 'page', 'hiddenAddress'].includes(captureNote.source) ? captureNote.source : 'page';
+  const source = ['badge', 'link', 'adCard', 'image', 'selection', 'ambiguous', 'page', 'hiddenAddress'].includes(captureNote.source) ? captureNote.source : 'page';
   modeNote(t('capture.' + source) + (captureNote.pageHost ? ' ' + t('capture.pageHost', { host: captureNote.pageHost }) : ''));
 }
 

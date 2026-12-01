@@ -31,6 +31,7 @@
       const query = param('q');
       return query && /^(?:https?:\/\/|www\.)\S+$/i.test(query.trim()) ? query.trim() : null;
     }
+    if (/(?:^|\.)googleadservices\.com$|(?:^|\.)doubleclick\.net$/.test(host)) return param('adurl', 'ds_dest_url', 'url');
     if (/^(?:l|lm)\.facebook\.com$|^l\.messenger\.com$|^l\.instagram\.com$|^l\.threads\.net$/.test(host)) return param('u');
     if (/\.safelinks\.protection\.outlook\.com$/.test(host)) return param('url');
     if (/(?:^|\.)youtube\.com$/.test(host) && path === '/redirect') return param('q');
@@ -44,6 +45,11 @@
     }
     return null;
   }
+
+  const isAdLink = url => {
+    const host = url.hostname.toLowerCase();
+    return (GOOGLE.test(host) && /^\/(?:aclk|pagead\/aclk)$/i.test(url.pathname)) || /(?:^|\.)googleadservices\.com$|(?:^|\.)doubleclick\.net$/.test(host);
+  };
 
   function unwrap(url) {
     let via = null;
@@ -78,7 +84,10 @@
     const hosts = [...new Set(found.map(({ url }) => url.hostname.replace(/\.$/, '')))];
     if (hosts.length !== 1) return { error: 'multiple' };
     const via = found.find(f => f.via)?.via || null;
-    return via ? { host: hosts[0], via } : { host: hosts[0] };
+    // An ad click link whose destination is not written in it: Google resolves it on its
+    // own servers, so the seller cannot be known from the link alone.
+    const ad = found.some(({ url }) => isAdLink(url));
+    return { host: hosts[0], ...(via ? { via } : {}), ...(ad ? { ad } : {}) };
   }
 
   function badgeTarget(value, demo) {
@@ -108,7 +117,7 @@
     const destinationChanged = comparableHost(checkedHost) !== comparableHost(host);
     if (demo && ![host, checkedHost].every(value => value.endsWith('.example'))) return { error: 'realDemo' };
     const available = Boolean(register?.entries?.length);
-    const platform = platformOf(checkedHost);
+    const platform = address.ad ? 'ad' : platformOf(checkedHost);
     const listed = engine.registerEntry(checkedHost, register);
     const badgeInfo = badgeTarget(badge.trim(), demo);
     const matchesCode = entry => engine.entryCodes(entry).some(code => code.toUpperCase() === badgeInfo.code);
@@ -179,6 +188,7 @@
         needSite: ['Questo medicinale si può vendere online: manca il sito del venditore', 'Questo medicinale si può comprare online, ma solo da una farmacia nell’elenco ufficiale. Incolla il link del sito per controllarlo.'],
         offer: ['Non abbiamo trovato niente da controllare', 'Incolla il link del sito che vende, oppure il nome del medicinale.'],
         platform: {
+          ad: ['Questo è un annuncio di Google: il link nasconde il sito del venditore', 'Dal link non si vede chi vende. Apri l’annuncio e controlla il sito che si apre, oppure fai clic destro sulla pagina del negozio.'],
           search: ['È un motore di ricerca, non il venditore', 'Apri il risultato e controlla l’indirizzo della farmacia, oppure incolla qui il link del sito che vende.'],
           social: ['È un social network, non una farmacia', 'In Italia i farmaci si vendono online solo sui siti delle farmacie autorizzate. Se il post porta a un sito, controlla quel link.'],
           messaging: ['È una chat, non una farmacia', 'I farmaci non si vendono via chat. Se ti hanno mandato il link di un sito, controlla quello.'],
@@ -232,6 +242,7 @@
         needSite: ['This medicine may be sold online: we need the seller’s site', 'This medicine can be bought online, but only from a pharmacy on the official list. Paste the site’s link to check it.'],
         offer: ['We found nothing to check', 'Paste the link of the site selling it, or the name of the medicine.'],
         platform: {
+          ad: ['This is a Google ad: the link hides the seller’s site', 'The link doesn’t show who is selling. Open the ad and check the site that opens, or right-click on the shop’s page.'],
           search: ['This is a search engine, not the seller', 'Open the result and check the pharmacy’s own address, or paste the link of the site that sells.'],
           social: ['This is a social network, not a pharmacy', 'In Italy medicines are sold online only on the sites of authorised pharmacies. If the post links to a site, check that link.'],
           messaging: ['This is a chat, not a pharmacy', 'Medicines are not sold by chat. If you were sent a site’s link, check that one.'],
