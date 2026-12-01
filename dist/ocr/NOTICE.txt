@@ -1,0 +1,8 @@
+Tesseract.js 7.0.0 and tesseract.js-core (Apache License 2.0). See included licences and third-party notices.
+https://github.com/naptha/tesseract.js
+https://github.com/naptha/tesseract.js-core
+English LSTM trained data from @tesseract.js-data/eng 1.0.0, 4.0.0_best_int.
+https://github.com/naptha/tessdata
+Upstream Tesseract language models: https://github.com/tesseract-ocr/tessdata_best (Apache License 2.0).
+offline.js embeds the worker, portable WASM core and compressed model for local execution.
+The bundled worker has a local correction: in-memory language initialization uses the model code instead of the data bytes. See tools/ocr/bundle.mjs.

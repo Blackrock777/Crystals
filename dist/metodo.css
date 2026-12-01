@@ -1,0 +1,47 @@
+/* Method page layout and fixture results. */
+.method{display:flex;flex-direction:column;gap:14px}
+.method h1{font-size:clamp(2.1rem,4.4vw,3.4rem);line-height:1.04;letter-spacing:-.025em}
+.method h1:focus{outline:0}
+.method .lead{font-size:1.12rem;color:var(--biro-soft);max-width:64ch;margin:0}
+.obs-status{color:var(--biro-soft);font-size:.95rem;margin:0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--sign);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.tile strong{font:900 clamp(2.8rem,5vw,3.8rem)/1 var(--dot);color:var(--cross-led)}
+.tile span{color:#dbeee5;font-size:.95rem;line-height:1.35}
+.obs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.obs-card{background:var(--paper);border:1px solid var(--rule);border-radius:12px;padding:18px 20px}
+.obs-card h2{font-size:1.3rem;margin:0 0 4px}
+.obs-card .hint{margin:0 0 12px;font-size:.95rem;color:var(--biro-soft)}
+.table-wrap{overflow-x:auto}
+.table-wrap:focus-visible{outline:3px solid var(--focus)}
+
+.method .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+.method .tile strong{font-size:clamp(1.5rem,3.4vw,2.9rem);line-height:1.05;overflow-wrap:anywhere}
+.method .tile small{display:block;color:#dbeee5;font-size:.85rem;opacity:.8}
+table.rules{width:100%;border-collapse:collapse;font-size:.98rem}
+table.rules th,table.rules td{text-align:left;padding:10px;border-bottom:1px solid var(--rule);vertical-align:top}
+table.rules thead th{font-size:.92rem;color:var(--biro-soft);font-weight:600}
+table.rules td:first-child{font-weight:700;white-space:nowrap}
+table.rules td a{color:var(--biro-soft);font-size:.92rem}
+.facts,.limits{margin:0;padding:0 0 0 18px;display:grid;gap:8px}
+.facts li strong{font-variant-numeric:tabular-nums}
+.method h3{font-size:1.05rem;margin:16px 0 6px}
+pre.cmd{margin:0;background:var(--sign);color:var(--cross-led);font:600 .9rem/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px 14px;border-radius:10px;overflow-x:auto}
+.tools p{margin:8px 0}
+@media (max-width:690px){
+  .method .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .method .tile strong{font-size:1.45rem}
+  .obs-grid{grid-template-columns:1fr}
+  .bar{flex-wrap:wrap}
+  .sitenav{order:3;width:100%;margin:0}
+  .languages{margin-left:auto}
+  /* Each rule as a block: name, rule, source. */
+  table.rules thead{display:none}
+  table.rules,table.rules tbody,table.rules tr,table.rules td{display:block;width:100%}
+  table.rules tr{padding:10px 0;border-bottom:1px solid var(--rule)}
+  table.rules td{padding:2px 0;border:0;white-space:normal}
+}
+
+/* Grid items must be allowed to shrink, or the command block widens the whole row */
+.method .obs-grid > .obs-card{min-width:0}
+.method .facts li{overflow-wrap:anywhere}

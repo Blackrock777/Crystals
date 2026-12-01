@@ -1,0 +1,4 @@
+jsQR 1.4.0 from npm package jsqr@1.4.0, dist/jsQR.js, unmodified.
+Source: https://github.com/cozmo/jsQR
+License: Apache-2.0 (included).
+The QR sample is a fixed fictional HTTPS destination rendered as image pixels.

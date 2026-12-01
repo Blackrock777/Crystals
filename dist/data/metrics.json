@@ -1,0 +1,60 @@
+{
+ "built": "2026-11-30",
+ "cases": {
+  "total": 109,
+  "scams": 59,
+  "scamRed": 21,
+  "scamAmber": 38,
+  "nonScams": 50,
+  "falseRed": 0,
+  "questions": 10,
+  "questionsAdvised": 9,
+  "groups": {
+   "scam": 59,
+   "legit": 19,
+   "question": 10,
+   "other": 21
+  }
+ },
+ "register": {
+  "sites": 1467,
+  "green": 1467,
+  "lookalikes": 3663,
+  "flagged": 3660,
+  "genericControls": 3,
+  "red": 0,
+  "unregistered": 400,
+  "falseRed": 0,
+  "regions": 21,
+  "built": "2026-11-29"
+ },
+ "data": {
+  "medicines": {
+   "names": 10525,
+   "ingredients": 2740,
+   "built": "2026-11-28"
+  },
+  "sellers": {
+   "count": 23295,
+   "built": "2026-11-28"
+  },
+  "pharmaciesGeo": {
+   "count": 18552,
+   "built": "2026-11-28"
+  },
+  "register": {
+   "sites": 1467,
+   "regions": 21,
+   "built": "2026-11-29"
+  },
+  "shortages": {
+   "count": 1576,
+   "updated": "27/11/2026"
+  },
+  "packs": {
+   "products": 12657,
+   "packages": 160119,
+   "built": "2026-11-28"
+  }
+ }
+}

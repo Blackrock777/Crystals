@@ -1,0 +1,86 @@
+{
+  "counts": {
+    "train": 200,
+    "validation": 80,
+    "test": 120
+  },
+  "fitRows": 157,
+  "validation": {
+    "current": {
+      "images": 80,
+      "controls": 16,
+      "exact": 10,
+      "wrong": 11,
+      "wrongControl": 0,
+      "retried": 12,
+      "addedExact": 4,
+      "addedWrong": 5
+    },
+    "candidate": {
+      "images": 80,
+      "controls": 16,
+      "exact": 10,
+      "wrong": 6,
+      "wrongControl": 0,
+      "retried": 25,
+      "addedExact": 4,
+      "addedWrong": 0
+    }
+  },
+  "test": {
+    "baseline": {
+      "images": 120,
+      "controls": 24,
+      "exact": 15,
+      "wrong": 6,
+      "wrongControl": 0,
+      "retried": 0,
+      "addedExact": 0,
+      "addedWrong": 0
+    },
+    "current": {
+      "images": 120,
+      "controls": 24,
+      "exact": 19,
+      "wrong": 6,
+      "wrongControl": 0,
+      "retried": 8,
+      "addedExact": 4,
+      "addedWrong": 0
+    },
+    "fixed": {
+      "pair": [
+        "contrast",
+        "threshold"
+      ],
+      "images": 120,
+      "controls": 24,
+      "exact": 26,
+      "wrong": 7,
+      "wrongControl": 0,
+      "retried": 96,
+      "addedExact": 11,
+      "addedWrong": 1
+    },
+    "candidate": {
+      "images": 120,
+      "controls": 24,
+      "exact": 24,
+      "wrong": 7,
+      "wrongControl": 0,
+      "retried": 55,
+      "addedExact": 9,
+      "addedWrong": 1
+    },
+    "combinedVisualPolicy": {
+      "images": 120,
+      "controls": 24,
+      "exact": 25,
+      "wrong": 7,
+      "wrongControl": 0,
+      "retried": 55,
+      "addedExact": 10,
+      "addedWrong": 1
+    }
+  }
+}

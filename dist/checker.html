@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f3b2e">
+<meta name="description" content="Prima di comprare un medicinale online, un secondo clic: verifica link e screenshot con i dati ufficiali di AIFA e del Ministero della Salute.">
+<title>Secondo Clic</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/titillium-web-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/caveat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./brand.css">
+<link rel="stylesheet" href="./checker.css">
+<script defer src="./nav.js"></script>
+<script defer src="./ledwall.js"></script>
+<script defer src="./vendor/tldts-7.6.3.umd.js"></script>
+<script defer src="./engine.js"></script>
+<script defer src="./checker-copy.js"></script>
+<script defer src="./checker.js"></script>
+</head>
+<body>
+<header><div class="bar"><a class="wordmark" href="./index.html"><span class="brandmark" aria-hidden="true"></span>Secondo Clic</a><nav class="sitenav" aria-label="Secondo Clic"><a href="./checker.html" aria-current="page" data-nav="check">Verifica</a><a href="./metodo.html" data-nav="method">Metodo</a></nav><div class="languages" role="group" aria-label="Lingua / Language"><button id="it" lang="it" type="button">IT</button><button id="en" lang="en" type="button">EN</button></div></div></header>
+<main id="main">
+  <div class="panel check-panel">
+    <section class="copy">
+      <h1 tabindex="-1" id="headline" data-t="title"></h1>
+      <p class="lead" data-t="lead"></p>
+      <p><a href="./rules-practice/index.html" data-t="practiceLink"></a></p>
+    </section>
+    <div class="scene">
+      <form class="receipt intake" id="intake" novalidate>
+        <div class="label" data-t="formLabel"></div>
+        <label class="field-label" for="message" data-t="messageLabel"></label>
+        <textarea id="message" rows="4" autocomplete="off" spellcheck="false"></textarea>
+        <button type="button" class="link-button dictate" id="dictate" hidden aria-pressed="false"></button>
+        <div class="drop" id="drop">
+          <input id="shot" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+          <label for="shot" class="drop-label"><strong data-t="shotLabel"></strong><span data-t="shotHint"></span></label>
+          <figure class="shot-preview" id="preview" hidden><img id="previewImg" alt=""><button type="button" class="link-button" id="clearShot" data-t="remove"></button></figure>
+        </div>
+        <button type="submit" class="primary check" id="go" data-t="go"></button>
+        <fieldset class="examples-row">
+          <legend data-t="examples"></legend>
+          <div class="chips">
+            <button type="button" class="chip" data-sample="telegram" data-t="sTelegram"></button>
+            <button type="button" class="chip" data-sample="pack" data-t="sPack"></button>
+            <button type="button" class="chip" data-sample="decoy" data-t="sDecoy"></button>
+            <button type="button" class="chip" data-sample="question" data-t="sQuestion"></button>
+          </div>
+        </fieldset>
+        <fieldset class="examples-row recent" id="recent" hidden>
+          <legend data-t="recentTitle"></legend>
+          <div class="chips" id="recentChips"></div>
+          <p class="hint recent-note"><span data-t="recentNote"></span> <button type="button" class="link-button" id="recentClear" data-t="recentClear"></button></p>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+
+  <section id="progress" class="progress" aria-live="polite" hidden></section>
+  <section id="result" class="result" aria-live="polite" hidden></section>
+
+  <section class="lookup" aria-labelledby="lookupTitle">
+    <h2 id="lookupTitle" data-t="lookupTitle"></h2>
+    <p class="lead" data-t="lookupLead"></p>
+    <form class="lookup-row" id="lookupForm" role="search">
+      <input type="search" id="lookupQuery" autocomplete="off" aria-label="" enterkeyhint="search">
+      <button type="submit" class="secondary" data-t="lookupGo"></button>
+    </form>
+    <ol class="lookup-results" id="lookupResults" aria-live="polite"></ol>
+    <p class="data-note" id="lookupNote"></p>
+  </section>
+
+  <section class="how">
+    <h2 data-t="howTitle"></h2>
+    <ol class="steps">
+      <li><strong data-t="h1t"></strong><span data-t="h1d"></span></li>
+      <li><strong data-t="h2t"></strong><span data-t="h2d"></span></li>
+      <li><strong data-t="h3t"></strong><span data-t="h3d"></span></li>
+    </ol>
+    <p><a href="./metodo.html" class="link-button method-link" data-t="methodLink" data-nav-lang></a></p>
+    <p class="data-note" id="dataNote"></p>
+  </section>
+</main>
+<footer>
+  <div class="footnotes"><span data-t="footer"></span></div>
+  <div class="footlinks">
+    <a href="https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/" target="_blank" rel="noopener" data-t="directory"></a>
+    <a href="https://www.aifa.gov.it/contrasto-al-crimine-farmaceutico" target="_blank" rel="noopener" data-t="aifaLink"></a>
+  </div>
+</footer>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><filter id="stamp-ink"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.5" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="1" seed="3" result="spots"/><feColorMatrix in="spots" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.55" result="mask"/><feComposite in="d" in2="mask" operator="in"/></filter></svg>
+</body>
+</html>

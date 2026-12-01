@@ -1,0 +1,75 @@
+{
+  "counts": {
+    "train": 108,
+    "validation": 54,
+    "test": 72
+  },
+  "fitRows": 85,
+  "validation": {
+    "fixed": {
+      "pair": [
+        "scale",
+        "contrast"
+      ],
+      "result": {
+        "images": 54,
+        "oneAddress": 42,
+        "controls": 12,
+        "exact": 17,
+        "wrong": 4,
+        "wrongControl": 1,
+        "abstained": 33,
+        "retried": 38
+      }
+    },
+    "learned": {
+      "cutoff": 0.48,
+      "result": {
+        "images": 54,
+        "oneAddress": 42,
+        "controls": 12,
+        "exact": 15,
+        "wrong": 3,
+        "wrongControl": 1,
+        "abstained": 36,
+        "retried": 11
+      }
+    }
+  },
+  "test": {
+    "baseline": {
+      "images": 72,
+      "oneAddress": 56,
+      "controls": 16,
+      "exact": 10,
+      "wrong": 2,
+      "wrongControl": 0,
+      "abstained": 60,
+      "retried": 0
+    },
+    "fixed": {
+      "pair": [
+        "scale",
+        "contrast"
+      ],
+      "images": 72,
+      "oneAddress": 56,
+      "controls": 16,
+      "exact": 24,
+      "wrong": 6,
+      "wrongControl": 0,
+      "abstained": 42,
+      "retried": 56
+    },
+    "learned": {
+      "images": 72,
+      "oneAddress": 56,
+      "controls": 16,
+      "exact": 13,
+      "wrong": 5,
+      "wrongControl": 0,
+      "abstained": 54,
+      "retried": 7
+    }
+  }
+}

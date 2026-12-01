@@ -1,0 +1,355 @@
+// End-to-end checks of the checker page. Serves dist/ over HTTP (the page fetches
+// its data files) and mocks /api so the AI and live-site paths run without a key.
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { join, extname, normalize, sep } from 'node:path';
+import { launch } from './browser.mjs';
+
+const root = fileURLToPath(new URL('../../dist/', import.meta.url));
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+let server, base, browser;
+
+before(async () => {
+  server = http.createServer(async (req, res) => {
+    const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = normalize(join(root, path === '/' ? 'index.html' : path));
+    if (!file.startsWith(root.endsWith(sep) ? root : root + sep)) { res.writeHead(403); return res.end(); }
+    try { const body = await readFile(file); res.writeHead(200, { 'content-type': types[extname(file)] || 'application/octet-stream' }); res.end(body); }
+    catch { res.writeHead(404); res.end(); }
+  });
+  await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function open({ api = null, lang = 'en', viewport = { width: 390, height: 844 } } = {}) {
+  const page = await browser.newPage({ viewport });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/api/**', route => {
+    const name = new URL(route.request().url()).pathname.split('/').pop();
+    if (!api || !api[name]) return route.fulfill({ status: 404, contentType: 'text/plain', body: 'Not found' });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(api[name](route.request())) });
+  });
+  await page.goto(`${base}/checker.html?lang=${lang}`);
+  return { page, errors };
+}
+const verdict = page => page.locator('#verdictTitle').textContent();
+const statuses = page => page.$$eval('.check-item', els => els.map(e => [e.className.replace('check-item status-', ''), e.querySelector('.check-title').textContent]));
+
+async function adImage(page, lines) {
+  const data = await page.evaluate(text => {
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 140 + text.length * 80;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#111'; g.font = 'bold 46px Arial';
+    text.forEach((line, i) => g.fillText(line, 40, 100 + i * 80));
+    return c.toDataURL('image/png').split(',')[1];
+  }, lines);
+  return { name: 'ad.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
+}
+
+test('static mode: the fictional chat example is red with cited sources and an AIFA report', async () => {
+  const { page, errors } = await open();
+  await page.click('[data-sample=telegram]');
+  assert.equal(await verdict(page), 'Don’t buy');
+  const s = await statuses(page);
+  assert.ok(s.some(([st, title]) => st === 'fail' && /Amoxicillina: prescription only/.test(title)), JSON.stringify(s));
+  assert.ok(s.some(([st, title]) => st === 'warn' && /no prescription/i.test(title)));
+  assert.doesNotMatch(await page.locator('main').textContent(), /Lilly|Mounjaro|Zepbound/);
+  assert.equal(await page.locator('.check-source').first().getAttribute('target'), '_blank');
+  const mail = await page.locator('a.report').getAttribute('href');
+  assert.match(mail, /^mailto:medicrime@aifa\.gov\.it\?subject=/);
+  assert.match(await page.locator('.reply-bubble').textContent(), /^Dad, please don’t buy/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('an over-the-counter medicine on an unlisted site is amber: not among the authorised sellers of all regions', async () => {
+  const { page } = await open();
+  await page.goto(`${base}/checker.html?lang=en&q=${encodeURIComponent('Moment 200 mg 24 tablets for €4.90 at farmacia-del-ponte.example')}`);
+  assert.equal(await verdict(page), 'Stop and check');
+  const s = await statuses(page);
+  assert.ok(s.some(([st, title]) => st === 'pass' && /Moment/.test(title)));
+  assert.ok(s.some(([st, title]) => st === 'warn' && /not among the authorised sellers/.test(title)), JSON.stringify(s));
+  assert.equal(await page.locator('a.report').count(), 0);
+  await page.close();
+});
+
+test('switching language re-renders the receipt', async () => {
+  const { page } = await open({ lang: 'it' });
+  await page.goto(`${base}/checker.html?lang=it&q=${encodeURIComponent('Ozempic 1 mg, 150 €, su farmacia-fulmine.example')}`);
+  assert.equal(await verdict(page), 'Non comprare');
+  await page.click('#en');
+  assert.equal(await verdict(page), 'Don’t buy');
+  assert.equal(await page.locator('[data-nav=method]').textContent(), 'Method');
+  assert.equal(await page.locator('[data-nav=watch]').count(), 0);
+  await page.close();
+});
+
+test('AI path: facts from /api/extract and the live site feed the same rules', async () => {
+  let extractBody;
+  const { page } = await open({
+    api: {
+      status: () => ({ ai: true, inspect: true }),
+      extract: req => { extractBody = req.postDataJSON(); return { facts: { transcript: 'Wegovy 2.4 mg pen for €40, order on farmacia-sicura24.shop', domains: ['farmacia-sicura24.shop'], products: ['Wegovy'], phrases: {}, vat: [], channel: 'social' } }; },
+      inspect: () => ({ page: { fetched: true, host: 'farmacia-sicura24.shop', logoHref: 'https://farmacia-sicura24.shop/verify', logoHost: 'farmacia-sicura24.shop', vat: [], text: '', sellsMedicines: true, title: 'Farmacia Sicura 24' }, domainAge: { days: 23 } })
+    }
+  });
+  await page.setInputFiles('#shot', await adImage(page, ['Wegovy 2.4 mg', 'farmacia-sicura24.shop']));
+  await page.click('#go');
+  assert.equal(await verdict(page), 'Don’t buy');
+  assert.equal(extractBody.mediaType, 'image/jpeg');
+  const s = await statuses(page);
+  assert.ok(s.some(([st, title]) => st === 'fail' && /Wegovy: prescription only/.test(title)));
+  for (const pattern of [/EU logo does not lead/, /Sold through/])
+    assert.ok(s.some(([st, title]) => st === 'warn' && pattern.test(title)), pattern + ' in ' + JSON.stringify(s));
+  assert.ok(s.some(([st, title]) => st === 'warn' && /registered 23 days ago/.test(title)));
+  assert.match(await page.locator('.read-box summary').textContent(), /with Claude/);
+  await page.close();
+});
+
+test('without AI the screenshot is read on the device', async () => {
+  const { page } = await open({ api: { status: () => ({ ai: false, inspect: false }) } });
+  await page.setInputFiles('#shot', await adImage(page, ['MOUNJARO 5 mg penna, 350 euro', 'SENZA RICETTA', 'scrivimi su Telegram']));
+  await page.click('#go');
+  await page.waitForSelector('#verdictTitle', { timeout: 90000 });
+  assert.equal(await verdict(page), 'Don’t buy');
+  assert.match(await page.locator('.read-box summary').textContent(), /on-device OCR/);
+  assert.ok((await statuses(page)).some(([st, title]) => st === 'fail' && /Mounjaro/.test(title)));
+  await page.close();
+});
+
+test('a shared link opens straight into a check (Web Share Target)', async () => {
+  const page = await browser.newPage();
+  await page.goto(`${base}/index.html?lang=en&text=${encodeURIComponent('Cialis 20 mg senza ricetta, 35 euro')}`);
+  assert.equal(await verdict(page), 'Don’t buy');
+  assert.match(await page.inputValue('#message'), /Cialis/);
+  await page.close();
+});
+
+test('a question gets the safe route with the nearest pharmacies from open data', async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, geolocation: { latitude: 41.9028, longitude: 12.4964 }, permissions: ['geolocation'] });
+  const page = await context.newPage();
+  await page.route('**/api/**', route => route.fulfill({ status: 404, body: '' }));
+  await page.goto(`${base}/checker.html?lang=en&q=${encodeURIComponent('My doctor prescribed Ozempic, where can I find it?')}`);
+  assert.equal(await verdict(page), 'Prescription needed: here is the safe way');
+  await page.click('.nearby-row button:first-child');
+  await page.waitForSelector('.pharmacy-list li strong');
+  const rows = await page.$$eval('.pharmacy-list li', l => l.map(x => x.textContent));
+  assert.equal(rows.length, 5);
+  assert.ok(rows.every(r => /\(RM\)/.test(r)), rows.join('\n'));
+  await page.click('.nearby-row .place-toggle');
+  await page.fill('.nearby-row input', '20121');
+  await page.click('.nearby-row button[type=submit]');
+  await page.waitForFunction(() => document.querySelector('.pharmacy-list')?.textContent.includes('(MI)'));
+  await context.close();
+});
+
+test('a research substance shows a professional handoff without study or sponsor promotion', async () => {
+  const { page, errors } = await open();
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  await page.fill('#message', 'Reta 10 mg, for research use only, 119 euro, crypto');
+  await page.click('#go');
+  assert.equal(await verdict(page), 'Stop and check');
+  assert.match(await page.locator('.todo').textContent(), /ask a doctor or pharmacist/);
+  assert.doesNotMatch(await page.locator('#result').textContent(), /Lilly|study centre|NCT\d+/i);
+  assert.equal(requests.some(url => url.includes('/trials.json')), false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('the default route opens the fictional rehearsal without calling the checker API', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const apiCalls = [];
+  page.on('request', request => { if (new URL(request.url()).pathname.startsWith('/api/')) apiCalls.push(request.url()); });
+  await page.goto(base);
+  await page.waitForURL('**/rules-practice/index.html');
+  await page.click('#show-register');
+  assert.match(await page.locator('#result-detail').textContent(), /indirizzo/i);
+  assert.match(await page.locator('a[href="tel:112"]').textContent(), /^112$/);
+  assert.doesNotMatch(await page.locator('main').textContent(), /Lilly|Mounjaro|Zepbound/);
+  assert.deepEqual(apiCalls, []);
+  await page.close();
+});
+
+test('metodo.html renders the measured numbers, the rules with sources and a working bookmarklet, in both languages', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.goto(`${base}/metodo.html?lang=en`);
+  await page.waitForSelector('.tile strong');
+  const metrics = JSON.parse(await readFile(join(root, 'data', 'metrics.json'), 'utf8'));
+  const tiles = await page.$$eval('.tile strong', els => els.map(e => e.textContent));
+  assert.equal(tiles[0], `${metrics.cases.scamRed}/${metrics.cases.scams}`);
+  assert.equal(tiles[1], `${metrics.cases.falseRed}/${metrics.cases.nonScams}`);
+  const rows = await page.$$eval('table.rules tbody tr', trs => trs.map(tr => [tr.children[0].textContent, tr.querySelector('a')?.href || '']));
+  assert.ok(rows.length >= 12, String(rows.length));
+  assert.ok(rows.every(([, href]) => /^https:\/\//.test(href)), JSON.stringify(rows.filter(([, h]) => !h)));
+  const bookmarklet = await page.locator('#bookmarklet').getAttribute('href');
+  assert.match(bookmarklet, /^javascript:/);
+  assert.ok(bookmarklet.includes(`${base}/checker.html?lang=en&q=`), bookmarklet);
+  await page.click('#it');
+  assert.match(await page.locator('h1').textContent(), /^Come funziona/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('the receipt offers a link that reruns a text check; a question example shows the advice path', async () => {
+  const { page, errors } = await open();
+  await page.click('[data-sample=question]');
+  await page.waitForSelector('#result article');
+  assert.equal(await verdict(page), 'Prescription needed: here is the safe way');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); });
+  await page.click('.footer-links button:has-text("Share this check")');
+  const url = await page.locator('.share-url').inputValue();
+  assert.ok(url.includes('/checker.html?lang=en&q=Can+I+buy+amoxicillin'), url);
+  await page.goto(url);
+  await page.waitForSelector('#result article');
+  assert.equal(await verdict(page), 'Prescription needed: here is the safe way');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('the home page looks up a pharmacy in the Ministry register by name, town or site; Ctrl+Enter runs a check', async () => {
+  const { page, errors } = await open();
+  await page.fill('#lookupQuery', 'loreto');
+  await page.waitForFunction(() => /farmacialoreto\.it/.test(document.querySelector('#lookupResults')?.textContent || ''));
+  assert.match(await page.locator('#lookupResults .lk-meta a').first().getAttribute('href'), /VOLID=C014179$/);
+  await page.fill('#lookupQuery', 'www.efarma.com/prodotto/x');
+  await page.waitForFunction(() => /efarma\.com/.test(document.querySelector('#lookupResults')?.textContent || ''));
+  await page.fill('#lookupQuery', 'non-in-lista.efarma.com');
+  await page.waitForFunction(() => /No authorised seller matches/.test(document.querySelector('#lookupResults')?.textContent || ''));
+  assert.equal(await page.locator('#lookupResults .lk-site').count(), 0);
+  await page.fill('#lookupQuery', 'zzqqxx');
+  await page.waitForFunction(() => /No authorised seller matches/.test(document.querySelector('#lookupResults')?.textContent || ''));
+  await page.fill('#message', 'Mounjaro 5 mg senza ricetta, scrivimi su Telegram');
+  await page.press('#message', 'Control+Enter');
+  await page.waitForSelector('#result article');
+  assert.equal(await verdict(page), 'Don’t buy');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('recent checks stay on the device: a text check reappears after a reload, one tap reruns it, Clear empties it', async () => {
+  const { page, errors } = await open();
+  assert.equal(await page.locator('#recent').isHidden(), true, 'nothing yet');
+  await page.fill('#message', 'Mounjaro 5 mg senza ricetta, scrivimi su Telegram');
+  await page.click('#go');
+  await page.waitForSelector('#result article');
+  await page.reload();
+  await page.waitForSelector('#recentChips .chip');
+  const chips = await page.$$eval('#recentChips .chip', els => els.map(e => [e.textContent.trim(), e.querySelector('.dot').className]));
+  assert.equal(chips.length, 1);
+  assert.match(chips[0][0], /^Mounjaro 5 mg senza ricetta/);
+  assert.match(chips[0][1], /dot-red/);
+  await page.click('#recentChips .chip');
+  await page.waitForSelector('#result article');
+  assert.equal(await verdict(page), 'Don’t buy');
+  await page.click('#recentClear');
+  assert.equal(await page.locator('#recent').isHidden(), true);
+  assert.equal(await page.evaluate(() => localStorage.getItem('sc-recent')), null);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('every receipt carries an editable note for the pharmacist; Copy falls back to selecting the text', async () => {
+  const { page, errors } = await open();
+  await page.click('[data-sample=telegram]');
+  await page.waitForSelector('.pharmacist-note');
+  assert.match(await page.locator('.pharmacist-note').inputValue(), /^Note for the pharmacist · Secondo Clic/);
+  await page.fill('.pharmacist-note', 'My own words.');
+  await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }); });
+  await page.click('.note-box button:has-text("Copy the note")');
+  assert.equal(await page.evaluate(() => { const a = document.activeElement; return a.classList.contains('pharmacist-note') && a.selectionEnd - a.selectionStart === a.value.length; }), true, 'the note is selected when the clipboard is unavailable');
+  await page.click('[data-sample=pack]');
+  await page.waitForSelector('.pack-card .pharmacist-note');
+  assert.match(await page.locator('.pack-card .pharmacist-note').inputValue(), /I checked a pack that reached me/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('one box: a pack (foreign label or AIC code) is recognised and checked as already bought', async () => {
+  const { page, errors } = await open();
+  assert.equal(await page.locator('[data-mode]').count(), 0);
+  await page.click('[data-sample=pack]');
+  await page.waitForSelector('.pack-card');
+  assert.equal(await verdict(page), 'I can’t confirm it');
+  assert.match(await page.locator('.pack-card .check-title').first().textContent(), /Pack made for another country/);
+  // The urgent step comes first.
+  assert.match(await page.locator('.now-steps li').first().textContent(), /112/);
+  assert.equal(await page.locator('a.report').count(), 0);
+  await page.goto(`${base}/checker.html?lang=en&q=050357058`);
+  await page.waitForSelector('.pack-card');
+  assert.equal(await verdict(page), 'Code registered in Italy');
+  assert.match(await page.locator('.pack-card .check-title').first().textContent(), /050357058: Mounjaro 5 mg · 4 penne/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('the receipt puts the answer and the next step first, the evidence after', async () => {
+  const { page, errors } = await open();
+  await page.click('[data-sample=telegram]');
+  await page.waitForSelector('.todo');
+  const order = await page.$$eval('#result article > *', els => els.map(e => e.className.split(' ')[0]));
+  assert.deepEqual(order.slice(0, 6), ['verdict-head', 'safe-route', 'xray', 'reply', 'note-box', 'help-stop']);
+  assert.match(await page.locator('.verdict-sub').textContent(), /^Because: Amoxicillina: prescription only/);
+  assert.match(await page.locator('.todo').textContent(), /ask your doctor/i);
+  assert.equal(await page.locator('details.trials-folded').count(), 0);
+  // The X-ray: the message itself, with the red flags circled and numbered notes.
+  const flags = await page.$$eval('.xray-text mark.flag span', m => m.map(x => x.textContent));
+  assert.ok(flags.some(f => /AMOXICILLIN/i.test(f)), flags.join('|'));
+  assert.ok(flags.some(f => /NO PRESCRIPTION/i.test(f)), flags.join('|'));
+  assert.ok(await page.locator('.xray-notes li').count() >= 3);
+  assert.match(await page.locator('.rubber-stamp').textContent(), /Don’t buy/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('a box photo whose code cannot be read asks "already arrived?" and runs the pack check', async () => {
+  const { page, errors } = await open({ api: { status: () => ({ ai: false, inspect: false, serverOcr: true }), ocr: () => ({ facts: { transcript: 'MOUNJARO 5 mg\nsoluzione iniettabile in penna preriempita' } }) } });
+  await page.setInputFiles('#shot', await adImage(page, ['MOUNJARO 5 mg']));
+  await page.click('#go');
+  await page.waitForSelector('.ask-pack');
+  assert.equal(await verdict(page), 'Prescription needed: here is the safe way');
+  await page.click('.ask-pack button');
+  await page.waitForSelector('.pack-card');
+  assert.equal(await verdict(page), 'I can’t confirm it');
+  assert.match(await page.locator('.now-steps li').first().textContent(), /112/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('the retired observatory has a rehearsal link and requests no analytics', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const apiRequests = [];
+    page.on('request', request => { if (request.url().includes('/api/')) apiRequests.push(request.url()); });
+    await page.goto(base + '/osservatorio.html');
+    assert.equal(await page.getByRole('heading', { name: 'Osservatorio chiuso' }).count(), 1);
+    assert.match(await page.getByRole('link', { name: 'Apri l’esercitazione Secondo Clic' }).getAttribute('href'), /rules-practice/);
+    assert.deepEqual(apiRequests, []);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  } finally { await page.close(); }
+});
+
+test('with server OCR, the screenshot is read by our own server', async () => {
+  let ocrBody;
+  const { page } = await open({ api: {
+    status: () => ({ ai: false, serverOcr: true, inspect: false }),
+    ocr: req => { ocrBody = req.postDataJSON(); return { facts: { transcript: 'MOUNJARO 5 mg penna SENZA RICETTA scrivimi su Telegram' }, provider: 'ocr' }; }
+  } });
+  await page.setInputFiles('#shot', await adImage(page, ['MOUNJARO 5 mg penna']));
+  await page.click('#go');
+  assert.equal(await verdict(page), 'Don’t buy');
+  assert.equal(ocrBody.mediaType, 'image/jpeg');
+  assert.match(await page.locator('.read-box summary').textContent(), /our own server/);
+  await page.close();
+});

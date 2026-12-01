@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; media-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Secondo Clic · Prova di verifica</title>
+  <link rel="stylesheet" href="./practice.css">
+  <script src="./practice.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner"><strong>Secondo Clic</strong><span>Esercitazione con dati sintetici</span></div></header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="title">
+    <h1 id="title">C’è un secondo clic da fare.</h1>
+    <p>Parti dal messaggio che ti hanno mandato. Controlla a chi appartiene l’indirizzo nel registro e prepara una risposta.</p>
+  </section>
+  <details class="case-picker">
+    <summary>Scegli un caso simulato</summary>
+    <div class="case-options" role="group" aria-label="Casi simulati">
+      <button type="button" data-case="copy" aria-pressed="true">Sito simile</button>
+      <button type="button" data-case="match" aria-pressed="false">Indirizzo presente</button>
+      <button type="button" data-case="missing" aria-pressed="false">Voce assente</button>
+      <button type="button" data-case="offline" aria-pressed="false">Registro non disponibile</button>
+    </div>
+  </details>
+  <section class="flow" aria-label="Verifica del caso">
+    <article class="panel message" aria-labelledby="message-title">
+      <h2 id="message-title">Da papà</h2>
+      <label for="message-text">Incolla un link o un messaggio di prova</label>
+      <textarea id="message-text" rows="5" maxlength="1800" spellcheck="false" aria-describedby="input-hint input-error"></textarea>
+      <p class="caption" id="input-hint">Usa un solo indirizzo inventato che termina in .example.</p>
+      <p class="input-error" id="input-error" role="status" hidden></p>
+      <button type="button" class="primary" id="show-register" aria-controls="finding">Consulta il registro simulato</button>
+      <p class="caption" id="message-host-label">Indirizzo nel messaggio</p>
+      <code id="message-host" class="address"></code>
+      <details id="seller">
+        <summary>Guarda la dichiarazione del venditore</summary>
+        <p id="seller-text"></p>
+        <p class="caption">Fonte: il venditore simulato.</p>
+      </details>
+    </article>
+    <article class="panel check" aria-labelledby="check-title">
+      <p class="eyebrow">CONTROLLO DEL CANALE</p>
+      <h2 id="check-title">Cerca una fonte indipendente</h2>
+      <p>Confronta l’indirizzo esatto con quello pubblicato dall’autorità.</p>
+      <div id="finding" class="finding" hidden>
+        <dl class="comparison" id="comparison"></dl>
+        <h3 id="result-title" tabindex="-1"></h3>
+        <p id="result-detail"></p>
+        <button type="button" id="listen-result" aria-pressed="false">Ascolta l’esito</button>
+        <p id="audio-feedback" role="status" hidden></p>
+        <a href="https://www.salute.gov.it/new/it/banche-dati/elenco-delle-farmacie-e-degli-esercizi-commerciali-autorizzati-al-commercio-line-di/" target="_blank" rel="noopener noreferrer">Apri l’elenco reale del Ministero ↗</a>
+      </div>
+    </article>
+  </section>
+  <section class="panel next" id="next" aria-labelledby="next-title" hidden>
+    <h2 id="next-title">Dalla verifica al prossimo passo</h2>
+    <ol>
+      <li><strong>Rispondi a papà.</strong> <span id="family-action"></span>
+        <div class="actions"><button type="button" id="copy-family">Copia la risposta</button></div>
+        <p id="family-feedback" role="status" hidden></p>
+      </li>
+      <li><strong>Se hai ancora un dubbio,</strong> chiedi a un farmacista o al tuo medico. In emergenza, chiama il <a href="tel:112">112</a>.</li>
+    </ol>
+    <details id="note">
+      <summary>Prepara una nota per il farmacista o il medico</summary>
+      <label for="note-text">Modifica la nota usando solo dati inventati</label>
+      <textarea id="note-text" rows="9" spellcheck="false"></textarea>
+      <div class="actions"><button type="button" class="primary" id="copy-note">Copia la nota</button><button type="button" id="reset-note">Ripristina l’esempio</button></div>
+      <p id="copy-feedback" role="status"></p>
+    </details>
+    <details id="education">
+      <summary>Riconosci i segnali di pressione</summary>
+      <p id="education-text"></p>
+      <p>Le parole di un annuncio spiegano perché fermarsi a controllare. L’esito sul sito dipende dalla voce dell’autorità.</p>
+      <a href="https://www.salute.gov.it/new/it/tema/farmacie/autorizzazione-alla-vendita-line/" target="_blank" rel="noopener noreferrer">Ministero della Salute · Vendita online di medicinali ↗</a>
+      <p>Per verificare se serve una ricetta, cerca il principio attivo nella banca dati AIFA e verifica il regime della confezione con il farmacista.</p>
+      <a href="https://medicinali.aifa.gov.it/" target="_blank" rel="noopener noreferrer">AIFA · Banca dati dei medicinali ↗</a>
+    </details>
+    <details id="research">
+      <summary>Se il dubbio riguarda una nuova terapia</summary>
+      <p>Chiedi al medico di spiegarti le informazioni nel registro degli studi. Uno studio ha un obiettivo di ricerca e criteri che il centro verifica con il medico.</p>
+      <dl class="study">
+        <div><dt>Studio simulato</dt><dd>Esempio didattico, fase 2</dd></div>
+        <div><dt>Condizione di ricerca</dt><dd>Malattia respiratoria cronica</dd></div>
+        <div><dt>Stato nel registro di prova</dt><dd>Reclutamento non ancora iniziato</dd></div>
+      </dl>
+      <a href="https://euclinicaltrials.eu/search-for-clinical-trials/" target="_blank" rel="noopener noreferrer">Consulta il registro europeo degli studi ↗</a>
+    </details>
+  </section>
+  <noscript><p>Attiva JavaScript per confrontare gli indirizzi nell’esercitazione.</p></noscript>
+</main>
+<footer class="wrap footer"><p>Gli indirizzi .example e i dati del registro di prova sono inventati. L’esercizio funziona sul dispositivo. La nota resta nella pagina. Puoi scegliere di copiarla.</p></footer>
+</body>
+</html>

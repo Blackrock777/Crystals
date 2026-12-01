@@ -1,0 +1,11 @@
+{
+  "name": "secondo-clic",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix server ci && npm --prefix tools/browser-tests ci",
+    "start": "node server/server.mjs",
+    "test": "npm --prefix tools/browser-tests test && npm --prefix server test",
+    "data": "node tools/data/build-data.mjs",
+    "metrics": "node tools/eval/write-metrics.mjs"
+  }
+}

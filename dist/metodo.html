@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f3b2e">
+<meta name="description" content="Come decide Secondo Clic: le regole, le fonti ufficiali e i risultati dei test scritti dal team.">
+<title>Secondo Clic · Metodo e numeri</title>
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/titillium-web-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./fonts/doto-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./brand.css">
+<link rel="stylesheet" href="./metodo.css">
+<script defer src="./nav.js"></script>
+<script defer src="./vendor/tldts-7.6.3.umd.js"></script>
+<script defer src="./engine.js"></script>
+<script defer src="./metodo.js"></script>
+</head>
+<body>
+<header><div class="bar"><a class="wordmark" href="./index.html"><span class="brandmark" aria-hidden="true"></span>Secondo Clic</a><nav class="sitenav" aria-label="Secondo Clic"><a href="./checker.html" data-nav="check">Verifica</a><a href="./metodo.html" aria-current="page" data-nav="method">Metodo</a></nav><div class="languages" role="group" aria-label="Lingua / Language"><button id="it" lang="it" type="button">IT</button><button id="en" lang="en" type="button">EN</button></div></div></header>
+<main id="main" class="method">
+  <h1 tabindex="-1" data-t="title"></h1>
+  <p class="lead" data-t="lead"></p>
+  <p class="obs-status" id="status" role="status"></p>
+  <section class="tiles" id="tiles" aria-label="Risultati dei test"></section>
+  <p class="hint" id="tilesNote"></p>
+
+  <section class="obs-card"><h2 data-t="rules"></h2><p class="hint" data-t="rulesHint"></p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Regole"><table class="rules"><thead><tr><th data-t="rCheck"></th><th data-t="rRule"></th><th data-t="rSource"></th></tr></thead><tbody id="rules"></tbody></table></div></section>
+
+  <div class="obs-grid">
+    <section class="obs-card"><h2 data-t="data"></h2><p class="hint" data-t="dataHint"></p><ul class="facts" id="data"></ul></section>
+    <section class="obs-card"><h2 data-t="tests"></h2><p class="hint" data-t="testsHint"></p><ul class="facts" id="tests"></ul>
+      <h3 data-t="repro"></h3><pre class="cmd" id="cmd" tabindex="0" role="region" aria-label="Comandi"></pre></section>
+  </div>
+
+  <section class="obs-card"><h2 data-t="limits"></h2><ul class="limits" id="limits"></ul></section>
+
+  <section class="obs-card tools"><h2 data-t="tools"></h2><p class="hint" data-t="toolsHint"></p>
+    <p><a class="secondary button-link" id="bookmarklet" href="#" data-t="bookmarklet"></a></p>
+    <p class="hint" data-t="bookmarkletHint"></p>
+    <p class="hint" data-t="shareTarget"></p></section>
+
+  <p class="data-note" data-t="licence"></p>
+</main>
+<footer><div class="footnotes"><span data-t="footer"></span></div><div class="footlinks"><a href="https://github.com/Blackrock777/Crystals" rel="noopener" target="_blank" data-t="source"></a></div></footer>
+</body>
+</html>

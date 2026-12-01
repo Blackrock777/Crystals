@@ -1,0 +1,21 @@
+# Render Blueprint: one free web service running server/server.mjs, which serves the
+# site and the API. Secrets are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: secondo-clic
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix server ci
+    startCommand: node server/server.mjs
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Telegram bot token from @BotFather
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      # Free screenshot reading: an OpenRouter key and a vision model id (e.g. one ending in ":free")
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false
