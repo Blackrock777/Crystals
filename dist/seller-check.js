@@ -17,6 +17,7 @@ let demo = false;
 let capture = false;
 let reply = '';
 let captureNote = null;
+let siteFromText = false;
 
 // The note above the form after a right-click, in the current language.
 function showCaptureNote() {
@@ -105,7 +106,7 @@ function showSiteEvidence(result) {
   const [firstEntry] = result.entryHosts;
   const badgeDiffers = result.badgeState === 'different' && result.entryHosts.length === 1;
   const checkedHost = result.openedHost || result.host;
-  const rows = [evidenceRow(t(capture ? 'row.checkedSite' : 'row.received'), result.host, {
+  const rows = [evidenceRow(t(siteFromText ? 'row.fromText' : capture ? 'row.checkedSite' : 'row.received'), result.host, {
     address: true, compareWith: result.destinationChanged ? result.openedHost : badgeDiffers ? firstEntry : null
   })];
   if (result.openedHost && result.destinationChanged) {
@@ -157,6 +158,7 @@ function showResult(result, focus) {
   byId('verdict-label').textContent = t('verdict.' + result.verdict);
   byId('outcome-title').textContent = result.reason;
   byId('outcome-detail').textContent = result.action;
+  siteFromText = Boolean(result.siteFromText);
   showSiteEvidence(result.site);
 
   const checks = result.checks.length ? result.checks

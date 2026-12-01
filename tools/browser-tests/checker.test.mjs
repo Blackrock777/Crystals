@@ -175,7 +175,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   await page.waitForURL('**/seller-check.html');
   await page.locator('.examples summary').click();
   await page.getByRole('button', { name: 'Logo copiato' }).click();
-  assert.match(await page.locator('#outcome-title').textContent(), /scheda di un altro sito/);
+  assert.match(await page.locator('#outcome-title').textContent(), /copiato da un’altra farmacia/);
   assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
@@ -189,7 +189,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'green');
   assert.equal(await page.locator('#copy-fallback').isHidden(), true);
   await page.getByRole('button', { name: 'Il link apre un altro sito' }).click();
-  assert.equal(await page.locator('#outcome-title').textContent(), 'Si è aperto un altro sito');
+  assert.equal(await page.locator('#outcome-title').textContent(), 'Il link apre un sito diverso da quello scritto');
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
   assert.deepEqual(await page.locator('#seller-evidence .address').allTextContents(), [
     'farmacia-ponte.example', 'farmacia-porta.example', 'farmacia-porta.example'
@@ -440,7 +440,7 @@ test('the check switches between Italian and English and redoes the shown result
     await page.click('#lang-switch');
     await page.waitForFunction(() => document.getElementById('verdict-label').textContent === 'Don’t buy');
     assert.equal(await page.getAttribute('html', 'lang'), 'en');
-    assert.equal(await page.locator('#outcome-title').textContent(), 'Prescription-only medicine');
+    assert.equal(await page.locator('#outcome-title').textContent(), 'This medicine is sold only with a prescription');
     assert.equal(await page.getByRole('button', { name: 'Send to family' }).count(), 1);
     assert.equal(await page.locator('#lang-switch').textContent(), 'Italiano');
     await page.reload();

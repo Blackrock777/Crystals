@@ -147,8 +147,8 @@ test('results come in English on request; the pharmacist note and AIFA report st
   const en = checkOffer({ offerText: prescriptionOffer, medicines, lang: 'en' });
   const it = checkOffer({ offerText: prescriptionOffer, medicines });
   assert.equal(en.verdict, it.verdict);
-  assert.equal(en.reason, 'Prescription-only medicine');
-  assert.match(en.action, /cannot be sold online/);
+  assert.equal(en.reason, 'This medicine is sold only with a prescription');
+  assert.match(en.action, /cannot be bought online/);
   assert.match(en.checks[0].title, /^Active ingredient amoxicillina: prescription needed/);
   assert.match(en.familyMessage, /^I checked the offer/);
   assert.equal(en.pharmacistNote, it.pharmacistNote);
@@ -202,4 +202,22 @@ test('the real logo links of a listed pharmacy, human and veterinary, give green
     assert.equal(result.verdict, 'green', badge || 'no logo link');
   }
   assert.equal(checkSeller({ seller: 'farmaciaitalia.it', badge: human, register: real }).badgeState, 'matching');
+});
+
+test('a selected search result is checked with the seller address inside it', () => {
+  const real = require('../../dist/data/register.json');
+  const result = checkOffer({ offerText: 'Ozempic 1pen d+4aghi 0.25mg  Shop https://www.farmacia-nebbia-online.test › Oz...', register: real, medicines });
+  assert.equal(result.site.host, 'www.farmacia-nebbia-online.test');
+  assert.equal(result.siteFromText, true);
+  assert.equal(result.verdict, 'red');
+  assert.match(result.reason, /non è nell’elenco ufficiale/);
+  // A Google address in the text is not taken for the seller.
+  assert.equal(checkOffer({ offerText: 'Ozempic https://www.google.com/search?q=ozempic', register: real, medicines }).site, null);
+});
+
+test('every result says what was found in plain words', () => {
+  const plain = input => checkOffer({ medicines, register, ...input });
+  assert.equal(plain({ offerText: 'Ozempic 0,25 mg penna' }).reason, 'Questo medicinale richiede la ricetta');
+  assert.match(plain({ offerText: 'Paracetamolo 500 mg 20 compresse 4 €' }).reason, /manca il sito del venditore/);
+  assert.equal(plain({ offerText: 'ciao come stai' }).reason, 'Non abbiamo trovato niente da controllare');
 });

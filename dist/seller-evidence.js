@@ -164,18 +164,20 @@
       similar: d => `L’indirizzo somiglia a ${d}, che è nell’elenco.`,
       homoglyph: 'L’indirizzo usa lettere di un altro alfabeto che sembrano uguali alle nostre.',
       verdict: {
-        unauthorised: ['Sostanza non autorizzata in Italia', 'Non è un medicinale autorizzato: non si vende in farmacia né online. Non acquistarla e parlane con il medico.'],
-        prescription: ['Medicinale con obbligo di ricetta', 'In Italia i medicinali con ricetta non si vendono online. Non acquistare: chiedi al medico o al farmacista.'],
-        different: ['Il logo porta alla scheda di un altro sito', 'Il logo è stato copiato da un’altra farmacia. Non acquistare e confronta i due indirizzi.'],
-        imitation: d => ['L’indirizzo imita una farmacia autorizzata', `Somiglia a ${d}, che è nell’elenco, ma non è lo stesso indirizzo. Non acquistare.`],
-        missing: ['Il sito non è nell’elenco del Ministero', 'In Italia può vendere farmaci online solo chi è nell’elenco ufficiale. Non acquistare: chiedi al farmacista.'],
-        redirected: ['Si è aperto un altro sito', 'Il link porta a un indirizzo diverso. Controlla quello aperto prima di acquistare.'],
+        unauthorised: ['Questa sostanza non è un medicinale autorizzato in Italia', 'Non si vende in farmacia né online. Non comprarla e parlane con il medico.'],
+        prescription: ['Questo medicinale si vende solo con la ricetta', 'In Italia non si può comprare online. Si compra in farmacia, con la ricetta del medico. Non comprarlo qui.'],
+        different: ['Il logo di questo sito è copiato da un’altra farmacia', 'Il logo ufficiale apre la scheda di un altro sito. Non comprare qui.'],
+        imitation: d => ['Questo sito imita una farmacia autorizzata', `Il nome assomiglia a ${d}, ma è un altro indirizzo. Non comprare qui.`],
+        missing: ['Questo sito non è nell’elenco ufficiale delle farmacie online', 'In Italia possono vendere farmaci online solo i siti nell’elenco del Ministero della Salute. Non comprare qui.'],
+        redirected: ['Il link apre un sito diverso da quello scritto', 'Controlla l’indirizzo che si è aperto prima di comprare.'],
         green: ['Il sito è nell’elenco del Ministero', 'L’indirizzo coincide con una farmacia autorizzata alla vendita online. Online può vendere solo medicinali senza ricetta.'],
         greenLogo: ['Il sito è nell’elenco del Ministero', 'L’indirizzo coincide e il logo porta alla sua scheda ufficiale. Online può vendere solo medicinali senza ricetta.'],
-        listedNoAifa: ['Il sito è nell’elenco. Il medicinale è da verificare', 'I dati AIFA non sono disponibili ora. Chiedi al farmacista se il medicinale richiede la ricetta.'],
-        listed: ['Il sito è nell’elenco, ma il logo non porta alla sua scheda', 'Il logo europeo deve aprire la scheda del sito sul portale del Ministero. Apri la scheda ufficiale qui sotto prima di acquistare.'],
-        unavailable: ['Elenco del Ministero non disponibile', 'Cerca l’indirizzo nell’elenco ufficiale o chiedi al farmacista.'],
-        offer: ['Offerta da verificare', 'Chiedi al farmacista. Per controllare anche il venditore, aggiungi il link del sito.'],
+        listedNoAifa: ['Il sito è nell’elenco ufficiale, ma non abbiamo potuto controllare il medicinale', 'I dati AIFA non sono disponibili ora. Chiedi al farmacista se serve la ricetta.'],
+        listed: ['Il sito è nell’elenco ufficiale, ma il suo logo porta altrove', 'Il logo europeo dovrebbe aprire la scheda del sito sul portale del Ministero. Apri la scheda ufficiale qui sotto prima di comprare.'],
+        unavailable: ['Non siamo riusciti a leggere l’elenco ufficiale', 'Riprova tra poco, oppure cerca il sito nell’elenco del Ministero.'],
+        rxMentioned: ['Questo medicinale richiede la ricetta', 'In Italia non si può comprare online, nemmeno da una farmacia autorizzata. Si compra solo in farmacia, con la ricetta. Se te lo offrono online, non comprarlo.'],
+        needSite: ['Questo medicinale si può vendere online: manca il sito del venditore', 'Questo medicinale si può comprare online, ma solo da una farmacia nell’elenco ufficiale. Incolla il link del sito per controllarlo.'],
+        offer: ['Non abbiamo trovato niente da controllare', 'Incolla il link del sito che vende, oppure il nome del medicinale.'],
         platform: {
           search: ['È un motore di ricerca, non il venditore', 'Apri il risultato e controlla l’indirizzo della farmacia, oppure incolla qui il link del sito che vende.'],
           social: ['È un social network, non una farmacia', 'In Italia i farmaci si vendono online solo sui siti delle farmacie autorizzate. Se il post porta a un sito, controlla quel link.'],
@@ -215,18 +217,20 @@
       similar: d => `The address looks like ${d}, which is on the register.`,
       homoglyph: 'The address uses letters from another alphabet that look like ours.',
       verdict: {
-        unauthorised: ['Substance not authorised in Italy', 'It is not an authorised medicine: it is not sold in pharmacies or online. Don’t buy it, and talk to your doctor.'],
-        prescription: ['Prescription-only medicine', 'In Italy prescription medicines cannot be sold online. Don’t buy: ask your doctor or pharmacist.'],
-        different: ['The logo opens another site’s entry', 'The logo was copied from another pharmacy. Don’t buy, and compare the two addresses.'],
-        imitation: d => ['The address imitates an authorised pharmacy', `It looks like ${d}, which is on the register, but it is not the same address. Don’t buy.`],
-        missing: ['The site is not on the Ministry register', 'In Italy only sellers on the official register may sell medicines online. Don’t buy: ask a pharmacist.'],
-        redirected: ['The link opened another site', 'The link leads to a different address. Check the one that opened before buying.'],
+        unauthorised: ['This substance is not an authorised medicine in Italy', 'It is not sold in pharmacies or online. Don’t buy it, and talk to your doctor.'],
+        prescription: ['This medicine is sold only with a prescription', 'In Italy it cannot be bought online. You buy it at a pharmacy, with a doctor’s prescription. Don’t buy it here.'],
+        different: ['This site’s logo is copied from another pharmacy', 'The official logo opens another site’s entry. Don’t buy here.'],
+        imitation: d => ['This site imitates an authorised pharmacy', `The name looks like ${d}, but it is a different address. Don’t buy here.`],
+        missing: ['This site is not on the official list of online pharmacies', 'In Italy only sites on the Ministry of Health list may sell medicines online. Don’t buy here.'],
+        redirected: ['The link opens a different site from the one written', 'Check the address that opened before buying.'],
         green: ['The site is on the Ministry register', 'The address matches a pharmacy authorised to sell online. Online it may only sell non-prescription medicines.'],
         greenLogo: ['The site is on the Ministry register', 'The address matches and its logo opens its own official entry. Online it may only sell non-prescription medicines.'],
-        listedNoAifa: ['The site is on the register. The medicine needs checking', 'AIFA data is unavailable right now. Ask a pharmacist whether the medicine needs a prescription.'],
-        listed: ['The site is on the register, but its logo doesn’t open its entry', 'The EU logo must open the site’s entry on the Ministry portal. Open the official entry below before buying.'],
-        unavailable: ['Ministry register unavailable', 'Look up the address on the official register or ask a pharmacist.'],
-        offer: ['Offer to check', 'Ask a pharmacist. To check the seller too, add the site’s link.'],
+        listedNoAifa: ['The site is on the official list, but we couldn’t check the medicine', 'AIFA data is unavailable right now. Ask a pharmacist whether it needs a prescription.'],
+        listed: ['The site is on the official list, but its logo leads elsewhere', 'The EU logo should open the site’s entry on the Ministry portal. Open the official entry below before buying.'],
+        unavailable: ['We couldn’t read the official list', 'Try again shortly, or look the site up on the Ministry list.'],
+        rxMentioned: ['This medicine needs a prescription', 'In Italy it can’t be bought online, not even from an authorised pharmacy. You buy it only at a pharmacy, with a prescription. If someone offers it online, don’t buy.'],
+        needSite: ['This medicine may be sold online: we need the seller’s site', 'This medicine can be bought online, but only from a pharmacy on the official list. Paste the site’s link to check it.'],
+        offer: ['We found nothing to check', 'Paste the link of the site selling it, or the name of the medicine.'],
         platform: {
           search: ['This is a search engine, not the seller', 'Open the result and check the pharmacy’s own address, or paste the link of the site that sells.'],
           social: ['This is a social network, not a pharmacy', 'In Italy medicines are sold online only on the sites of authorised pharmacies. If the post links to a site, check that link.'],
@@ -262,13 +266,14 @@
   // Colour comes only from official facts: the AIFA prescription status of a medicine
   // offered for sale, and the seller's own entry in the Ministry register. Warning
   // phrases, domain age and other heuristics are listed as signals and never decide it.
-  function offerVerdict(site, restriction, offerUnavailable, L) {
+  function offerVerdict(site, restriction, offerUnavailable, L, found = {}) {
     const v = L.verdict;
     if (restriction) return ['red', ...(restriction.unauthorised ? v.unauthorised : v.prescription)];
     if (site?.platform && site.badgeState !== 'different') return ['amber', ...v.platform[site.platform]];
     if (site?.badgeState === 'different') return ['red', ...v.different];
     if (site?.similar?.strong) return ['red', ...v.imitation(site.similar.domain)];
     if (site?.listing === 'missing') return ['red', ...v.missing];
+    if (found.rx) return ['amber', ...v.rxMentioned];
     if (site?.destinationChanged) return ['amber', ...v.redirected];
     // An exact match with a registered address is the official fact. The EU logo only adds
     // evidence when it is there: opening the same entry confirms it, another entry is red
@@ -278,6 +283,7 @@
     if (listedOk) return ['green', ...(site.badgeState === 'matching' ? v.greenLogo : v.green)];
     if (site?.listing === 'listed') return ['amber', ...v.listed];
     if (site?.listing === 'unavailable') return ['amber', ...v.unavailable];
+    if (!site && found.medicine) return ['amber', ...v.needSite];
     return ['amber', ...v.offer];
   }
 
@@ -311,7 +317,16 @@
     const explicitUrl = /https?:\/\/|(?:^|\s)www\./i.test(message);
     const domains = !explicitUrl && address?.error === 'invalid' ? engine.findDomains(message) : [];
     if (domains.length > 1) return { error: 'multiple', field: 'seller' };
-    const website = explicitUrl || address?.host || address?.error === 'multiple' ? message : domains[0];
+    let website = explicitUrl || address?.host || address?.error === 'multiple' ? message : domains[0];
+    // A selected search result or ad often carries the seller's address in its text
+    // ("Ozempic 0,25 mg … https://www.shop.com › ozempic"). One site there is the seller.
+    let siteFromText = false;
+    if (!website && !opened.trim() && offerText.trim()) {
+      const urls = offerText.match(/(?:https?:\/\/|www\.)[^\s<>"«»›]+/gi) || [];
+      const hosts = [...new Set(urls.map(u => sellerAddress(u).host).filter(h => h && !platformOf(h)))];
+      const named = hosts.length ? hosts : [...new Set(engine.findDomains(offerText).filter(h => !platformOf(h)))];
+      if (named.length === 1) { website = named[0]; siteFromText = true; }
+    }
     if (!website && !message && !offerText.trim() && !opened.trim()) return { error: 'empty', field: 'seller' };
     if (!website && badge.trim() && !opened.trim()) return { error: 'missingSite', field: 'seller' };
 
@@ -325,8 +340,10 @@
     const offeredUnauth = offer?.facts.offer && (offer.facts.products || []).find(p => p.unauthorised);
     const restriction = retold ? null : offeredRx || offeredUnauth || null;
     const offerUnavailable = Boolean(text && !medicines);
-    const [verdict, reason, action] = offerVerdict(site, restriction, offerUnavailable, L);
-    const [, reasonIt] = offerVerdict(site, restriction, offerUnavailable, IT);
+    const products = offer?.facts.products || [];
+    const found = { rx: !retold && products.some(p => p.rxOnly), medicine: products.some(p => !p.unauthorised) };
+    const [verdict, reason, action] = offerVerdict(site, restriction, offerUnavailable, L, found);
+    const [, reasonIt] = offerVerdict(site, restriction, offerUnavailable, IT, found);
     const checks = medicineChecks(offer, medicines, Boolean(restriction), L);
     const checksIt = lang === 'it' ? checks : medicineChecks(offer, medicines, Boolean(restriction), IT);
     const signals = signalKeys.filter(key => offer?.facts.phrases[key]).map(key => L.signal[key]);
@@ -372,7 +389,7 @@
         'Allego il link originale e uno screenshot dell’offerta:'
       ].filter(Boolean).join('\n\n')
     } : null;
-    return { site, hasOffer: Boolean(text), offerUnavailable, verdict, reason, action, checks, signals, sourceNote,
+    return { site, siteFromText, hasOffer: Boolean(text), offerUnavailable, verdict, reason, action, checks, signals, sourceNote,
       registerDate, familyMessage, pharmacistNote, reportEmail, officialUrl, lang: TEXT[lang] ? lang : 'it' };
   }
 
