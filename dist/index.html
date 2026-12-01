@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Secondo Clic · Verifica il sito</title>
+  <title>Il Clic Giusto · Verifica prima di comprare</title>
   <script>
-    // Keep older shared checks working at the previous URL.
+    // Shared links and older ?q= checks open the same single check.
     const params = new URLSearchParams(location.search);
-    const shared = ['title', 'text', 'url', 'q'].some(key => params.get(key)?.trim());
-    location.replace(shared ? './checker.html' + location.search : './seller-check.html');
+    if (params.get('q') && !params.get('text')) params.set('text', params.get('q'));
+    params.delete('q');
+    location.replace('./seller-check.html' + (params.toString() ? '?' + params : ''));
   </script>
 </head>
 <body>
   <main>
-    <h1>Secondo Clic</h1>
+    <h1>Il Clic Giusto</h1>
     <p><a href="./seller-check.html">Apri la verifica</a></p>
   </main>
 </body>

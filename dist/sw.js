@@ -8,8 +8,8 @@
 //   first time they are used.
 // - /api is never touched: live checks need the server, and a mocked API in tests must
 //   stay mockable.
-const VERSION = 'secondo-clic-v4';
-const SHELL = ['./', './index.html', './seller-check.html', './seller-check.css', './seller-check.js', './seller-evidence.js', './checker.html', './metodo.html', './checker-copy.js', './checker.js', './engine.js', './nav.js', './ledwall.js', './vendor/tldts-7.6.3.umd.js',
+const VERSION = 'clic-giusto-v6';
+const SHELL = ['./', './index.html', './seller-check.html', './seller-check.css', './seller-check.js', './seller-evidence.js', './i18n.js', './checker.html', './metodo.html', './checker-copy.js', './checker.js', './engine.js', './nav.js', './ledwall.js', './vendor/tldts-7.6.3.umd.js',
   './brand.css', './checker.css', './metodo.css', './metodo.js', './icon.svg', './manifest.webmanifest',
   './fonts/titillium-web-latin-400-normal.woff2', './fonts/titillium-web-latin-600-normal.woff2', './fonts/titillium-web-latin-700-normal.woff2',
   './fonts/caveat-latin-700-normal.woff2', './fonts/doto-latin-900-normal.woff2',

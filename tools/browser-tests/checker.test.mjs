@@ -126,9 +126,12 @@ test('without AI the screenshot is read on the device', async () => {
 
 test('a shared link opens straight into a check (Web Share Target)', async () => {
   const page = await browser.newPage();
-  await page.goto(`${base}/index.html?lang=en&text=${encodeURIComponent('Cialis 20 mg senza ricetta, 35 euro')}`);
-  assert.equal(await verdict(page), 'Don’t buy');
-  assert.match(await page.inputValue('#message'), /Cialis/);
+  await page.goto(`${base}/index.html?text=${encodeURIComponent('Cialis 20 mg senza ricetta, 35 euro')}`);
+  await page.waitForURL('**/seller-check.html');
+  await page.waitForSelector('#seller-result:not([hidden])');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
+  assert.match(await page.inputValue('#seller'), /Cialis/);
+  assert.doesNotMatch(await page.locator('#seller-result').textContent(), /Cialis/i);
   await page.close();
 });
 
@@ -165,42 +168,44 @@ test('a research substance shows a professional handoff without study or sponsor
 });
 
 test('the mobile checker shows a wrong badge entry and copies its evidence without contacting the seller', async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 812 } });
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 320, height: 812 } });
   const requests = [];
   page.on('request', request => requests.push(new URL(request.url())));
   await page.goto(base);
   await page.waitForURL('**/seller-check.html');
   await page.locator('.examples summary').click();
-  await page.getByRole('button', { name: 'Logo con un altro indirizzo' }).click();
-  assert.match(await page.locator('#outcome-title').textContent(), /scheda di un altro sito/);
+  await page.getByRole('button', { name: 'Logo copiato' }).click();
+  assert.match(await page.locator('#outcome-title').textContent(), /copiato da un’altra farmacia/);
   assert.deepEqual(await page.locator('#seller-evidence mark').allTextContents(), ['o', 'a']);
-  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'stop');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }));
   await page.click('#copy-reply');
+  await page.waitForSelector('#copy-fallback:not([hidden])');
   const reply = await page.locator('#copy-fallback').inputValue();
   assert.match(reply, /farmacia-porto\[\.\]example/);
-  assert.match(reply, /farmacia-porta\[\.\]example/);
+  assert.match(reply, /farmacia-porta\.example/);
   assert.match(reply, /https:\/\/www\.salute\.gov\.it\//);
-  await page.getByRole('button', { name: 'Indirizzi uguali' }).click();
-  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'match');
+  await page.getByRole('button', { name: 'Farmacia nell’elenco' }).click();
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'green');
   assert.equal(await page.locator('#copy-fallback').isHidden(), true);
-  await page.getByRole('button', { name: 'Si apre un sito diverso' }).click();
-  assert.equal(await page.locator('#outcome-title').textContent(), 'Si è aperto un altro sito');
-  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
-  assert.deepEqual(await page.locator('#seller-evidence .evidence-address').allTextContents(), [
+  await page.getByRole('button', { name: 'Il link apre un altro sito' }).click();
+  assert.equal(await page.locator('#outcome-title').textContent(), 'Il link apre un sito diverso da quello scritto');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
+  assert.deepEqual(await page.locator('#seller-evidence .address').allTextContents(), [
     'farmacia-ponte.example', 'farmacia-porta.example', 'farmacia-porta.example'
   ]);
   await page.click('#copy-reply');
-  assert.match(await page.locator('#copy-fallback').inputValue(), /L’indirizzo che si è aperto è farmacia-porta\[\.\]example/);
-  await page.getByRole('button', { name: 'Voce non trovata' }).click();
-  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
+  await page.waitForSelector('#copy-fallback:not([hidden])');
+  assert.match(await page.locator('#copy-fallback').inputValue(), /Il link apre farmacia-porta\.example/);
+  await page.getByRole('button', { name: 'Sito fuori elenco' }).click();
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   await page.click('#reset-demo');
   await page.fill('#seller', 'Puoi guardare https://www.efarma.com/esempio?');
   await page.getByRole('button', { name: 'Verifica', exact: true }).click();
   await page.waitForSelector('#seller-result');
-  assert.match(await page.locator('#outcome-title').textContent(), /compare nella copia/);
-  assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
-  assert.match(await page.locator('#source-note').textContent(), /copia del 29\/11\/2026/);
+  assert.equal(await page.locator('#outcome-title').textContent(), 'Il sito è nell’elenco del Ministero');
+  assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'green');
+  assert.match(await page.locator('#source-note').textContent(), /aggiornato al 29\/11\/2026/);
   assert.match(await page.locator('#official-entry').getAttribute('href'), /VOLID=C014624/);
   await page.fill('#seller', 'https://farmacia-ponte.example oppure https://farmacia-luna.example');
   await page.getByRole('button', { name: 'Verifica', exact: true }).click();
@@ -212,17 +217,17 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
 });
 
 test('the mobile result passes its evidence to the native share sheet on supported browsers', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 812 } });
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 390, height: 812 }, isMobile: true, hasTouch: true });
   try {
     await page.addInitScript(() => Object.defineProperty(navigator, 'share', { configurable: true, value: async data => {
       window.sharedForTest = data.text;
     } }));
     await page.goto(`${base}/seller-check.html`);
     await page.locator('.examples summary').click();
-    await page.getByRole('button', { name: 'Logo con un altro indirizzo' }).click();
-    await page.getByRole('button', { name: 'Condividi la risposta' }).click();
+    await page.getByRole('button', { name: 'Logo copiato' }).click();
+    await page.getByRole('button', { name: 'Manda alla famiglia' }).click();
     const text = await page.evaluate(() => window.sharedForTest);
-    assert.match(text, /farmacia-porto\[\.\]example.*farmacia-porta\[\.\]example/);
+    assert.match(text, /farmacia-porto\[\.\]example \(non aprirlo\).*farmacia-porta\.example/);
     assert.match(text, /https:\/\/www\.salute\.gov\.it\//);
   } finally { await page.close(); }
 });
@@ -404,14 +409,14 @@ test('with server OCR, the screenshot is read by our own server', async () => {
 });
 
 test('a pasted medicine offer works without a seller link and prepares a PEC draft without copying the input', async () => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 812 } });
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 390, height: 812 } });
   try {
     await page.goto(`${base}/seller-check.html`);
     await page.fill('#seller', 'Amoxicillina 500 mg, 35 € senza ricetta. Rif. privato 313');
     await page.getByRole('button', { name: 'Verifica', exact: true }).click();
     await page.waitForSelector('#seller-result');
-    assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'stop');
-    assert.match(await page.locator('#offer-checks').textContent(), /Amoxicillina/);
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
+    assert.match(await page.locator('#offer-checks').textContent(), /amoxicillina/);
     assert.ok(await page.locator('#seller-evidence').isHidden());
     const draft = decodeURIComponent(await page.locator('#report-email').getAttribute('href'));
     assert.match(draft, /^mailto:qualita\.prodotti@pec\.aifa\.gov\.it/);
@@ -419,7 +424,75 @@ test('a pasted medicine offer works without a seller link and prepares a PEC dra
     await page.fill('#seller', 'Serve la ricetta per amoxicillina 500 mg?');
     await page.getByRole('button', { name: 'Verifica', exact: true }).click();
     await page.waitForSelector('#seller-result');
-    assert.equal(await page.locator('#seller-result').getAttribute('data-outcome'), 'pending');
-    assert.ok(await page.locator('#report').isHidden());
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'amber');
+    assert.ok(await page.locator('#report-email').isHidden());
+  } finally { await page.close(); }
+});
+
+test('the check switches between Italian and English and redoes the shown result', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    await page.goto(`${base}/seller-check.html?lang=it`);
+    await page.fill('#seller', 'Amoxicillina 500 mg, 35 € senza ricetta.');
+    await page.getByRole('button', { name: 'Verifica', exact: true }).click();
+    await page.waitForSelector('#seller-result:not([hidden])');
+    assert.equal(await page.locator('#verdict-label').textContent(), 'Non acquistare');
+    await page.click('#lang-switch');
+    await page.waitForFunction(() => document.getElementById('verdict-label').textContent === 'Don’t buy');
+    assert.equal(await page.getAttribute('html', 'lang'), 'en');
+    assert.equal(await page.locator('#outcome-title').textContent(), 'This medicine is sold only with a prescription');
+    assert.equal(await page.getByRole('button', { name: 'Send to family' }).count(), 1);
+    assert.equal(await page.locator('#lang-switch').textContent(), 'Italiano');
+    await page.reload();
+    assert.equal(await page.locator('h1').textContent(), 'Make the right click.', 'the choice is remembered');
+    await page.click('#lang-switch');
+    assert.equal(await page.locator('h1').textContent(), 'Fai il clic giusto.');
+  } finally { await page.close(); }
+});
+
+test('the emergency line reads "Chiama il 112." with a working tel: link', async () => {
+  const page = await browser.newPage({ locale: 'it-IT' });
+  try {
+    await page.goto(`${base}/seller-check.html`);
+    assert.match(await page.locator('[data-i18n-tel]').textContent(), /Chiama il 112\.$/);
+    assert.equal(await page.locator('[data-i18n-tel] a').getAttribute('href'), 'tel:112');
+  } finally { await page.close(); }
+});
+
+test('a screenshot is read by the AI reader, checked by the official rules, and shows no brand', async () => {
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 390, height: 900 } });
+  try {
+    const bodies = [];
+    await page.route('**/api/extract', async route => {
+      bodies.push(JSON.parse(route.request().postData()));
+      await route.fulfill({ json: { facts: {
+        relevant: true, transcript: 'SLIM ITALIA\nPenna dimagrante 5 mg senza ricetta\n89 € spedizione discreta\nwww.dimagrisci-subito.example',
+        domains: ['dimagrisci-subito.example'], products: ['tirzepatide'], phrases: { noRx: 'senza ricetta' }, channel: 'social'
+      }, provider: 'claude' } });
+    });
+    await page.goto(`${base}/seller-check.html`);
+    await page.setInputFiles('#shot-input', join(root, '..', 'tools', 'test-fixtures', 'ocr', 'chat-papa-mounjaro.png'));
+    await page.waitForSelector('#seller-result:not([hidden])', { timeout: 20000 });
+    assert.equal(bodies[0].mediaType, 'image/jpeg');
+    assert.match(await page.locator('#shot-status').textContent(), /letto dall’AI \(Claude\)/);
+    assert.equal(await page.inputValue('#seller'), 'dimagrisci-subito.example');
+    assert.match(await page.inputValue('#offer-text'), /spedizione discreta/);
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
+    assert.match(await page.locator('#offer-checks').textContent(), /tirzepatide/);
+    assert.doesNotMatch(await page.locator('#seller-result').textContent(), /mounjaro/i);
+    assert.equal(await page.locator('#danger').isVisible(), true);
+  } finally { await page.close(); }
+});
+
+test('without an AI reader the screenshot falls back to text recognition', async () => {
+  const page = await browser.newPage({ locale: 'it-IT' });
+  try {
+    await page.route('**/api/extract', route => route.fulfill({ status: 503, json: { error: 'config' } }));
+    await page.route('**/api/ocr', route => route.fulfill({ json: { facts: { transcript: 'Amoxicillina 1 g 12 compresse 19 € senza ricetta www.farmacia-nebbia.example' }, provider: 'ocr' } }));
+    await page.goto(`${base}/seller-check.html`);
+    await page.setInputFiles('#shot-input', join(root, '..', 'tools', 'test-fixtures', 'ocr', 'chat-papa-mounjaro.png'));
+    await page.waitForSelector('#seller-result:not([hidden])', { timeout: 20000 });
+    assert.match(await page.locator('#shot-status').textContent(), /riconoscimento del testo/);
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   } finally { await page.close(); }
 });

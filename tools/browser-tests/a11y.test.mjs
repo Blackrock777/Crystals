@@ -65,4 +65,5 @@ test('the rehearsal and its result have no serious or critical axe violations', 
 
 test('the seller checker has no serious or critical axe violations', async () => {
   assert.deepEqual(await audit('/', { waitFor: '#seller-form' }), []);
+  assert.deepEqual(await audit('/seller-check.html?lang=en', { waitFor: '#seller-form' }), []);
 });

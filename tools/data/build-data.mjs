@@ -2,6 +2,7 @@
 //
 //   node tools/data/build-data.mjs            # download and rebuild dist/data/*.json
 //   node tools/data/build-data.mjs --cache D  # reuse/keep the raw downloads in folder D
+//   node tools/data/build-data.mjs --only-medicines  # rebuild only dist/data/medicines.json
 //
 // Sources (open data, Italian Open Data Licence 2.0):
 //   AIFA  · Banca dati farmaci, confezioni con regime di fornitura
@@ -73,6 +74,8 @@ function dispensing(text) {
 }
 const strictness = ['otc', 'sop', 'rx', 'rxl', 'rxs'];
 
+export const SALTS = /\b(?:di|mono|tri)?(?:cloridrato|idrocloruro|bromidrato|citrato|maleato|fumarato|mesilato|besilato|tosilato|acetato|fosfato|solfato|tartrato|succinato|lattato|gluconato|propionato|valerato|benzoato|malato|pidolato|decanoato|nitrato|carbonato)\b|\b(?:di|tri)?(?:sodico|sodica|potassico|potassica|calcico|calcica|magnesico|magnesica)\b|\b(?:mono|di|tri|emi|sesqui)?idrato\b|\banidro\b/gi;
+
 function normalise(name) {
   return name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, ' ').trim();
@@ -99,7 +102,10 @@ async function buildMedicines() {
     add(byName, normalise(name), cls, name, row.CODICE_ATC, row.RAGIONE_SOCIALE);
     for (const ingredient of row.PA_ASSOCIATI.split(/[\/,]+/)) {
       // Only single-substance names are useful keys ("TIRZEPATIDE", "SILDENAFIL").
-      const key = normalise(ingredient.replace(/\b(cloridrato|citrato|sodico|sodica|potassico|monoidrato|diidrato|maleato|mesilato|besilato|acetato|fosfato|solfato|bromidrato|tartrato|succinato)\b/gi, ''));
+      // Salt and hydrate words are stripped so every spelling of one active ingredient
+      // shares a key: "CETIRIZINA" (prescription packs) and "CETIRIZINA DICLORIDRATO"
+      // (non-prescription packs) must merge, or the bare name looks prescription-only.
+      const key = normalise(ingredient.replace(SALTS, ''));
       if (key.split(' ').length <= 2) add(byIngredient, key, cls, ingredient.trim(), row.CODICE_ATC);
     }
   }
@@ -230,6 +236,7 @@ await mkdir(out, { recursive: true });
 const medicines = await buildMedicines();
 await writeFile(join(out, 'medicines.json'), JSON.stringify(medicines));
 console.log(`medicines.json: ${medicines.names.length} names, ${medicines.ingredients.length} ingredients from ${medicines.packagesUsed} packages`);
+if (process.argv.includes('--only-medicines')) process.exit(0);
 const { sellers, geo } = await buildSellers();
 await writeFile(join(out, 'sellers.json'), JSON.stringify(sellers));
 console.log(`sellers.json: ${sellers.count} VAT numbers of active pharmacies and parafarmacie`);

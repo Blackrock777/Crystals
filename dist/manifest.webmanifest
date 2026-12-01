@@ -1,19 +1,29 @@
 {
-  "name": "Secondo Clic",
-  "short_name": "Secondo Clic",
+  "name": "Il Clic Giusto · Verifica prima di comprare",
+  "short_name": "Il Clic Giusto",
   "description": "Prima di comprare un medicinale online, un secondo clic: verifica con i dati ufficiali di AIFA e del Ministero della Salute.",
   "lang": "it",
-  "start_url": "./index.html",
+  "start_url": "./seller-check.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#eef3f1",
   "theme_color": "#0f3b2e",
   "icons": [
-    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ],
   "share_target": {
-    "action": "./checker.html",
+    "action": "./seller-check.html",
     "method": "GET",
-    "params": { "title": "title", "text": "text", "url": "url" }
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    },
+    "enctype": "application/x-www-form-urlencoded"
   }
 }
