@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#12392d">
-  <title>Secondo Clic · Verifica il sito</title>
+  <meta name="theme-color" content="#f4f1ea">
+  <title>Il Clic Giusto · Verifica prima di comprare</title>
   <link rel="icon" href="./icon.svg">
-  <link rel="stylesheet" href="./rules-practice/practice.css">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="stylesheet" href="./seller-check.css">
   <script defer src="./vendor/tldts-7.6.3.umd.js"></script>
   <script defer src="./engine.js"></script>
@@ -15,83 +15,112 @@
   <script defer src="./seller-check.js"></script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap top-inner">
-    <strong>Secondo Clic</strong>
-    <a href="./rules-practice/index.html">Esercitati</a>
+<header class="bar">
+  <div class="wrap bar-inner">
+    <a class="brand" href="./seller-check.html" aria-label="Il Clic Giusto, inizio">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Il Clic Giusto</span>
+    </a>
+    <div class="bar-tools">
+      <a class="bar-link" id="practice-link" href="./rules-practice/index.html">Allenati</a>
+      <button type="button" class="text-size" id="text-size" aria-pressed="false" title="Testo più grande">A<span aria-hidden="true">+</span><span class="sr-only"> Testo più grande</span></button>
+    </div>
   </div>
 </header>
-<main class="wrap">
-  <section class="intro">
-    <h1>Controlla il sito della farmacia</h1>
-    <p>Incolla il link o il testo che ti hanno mandato. Controlla l’indirizzo e il medicinale con le fonti ufficiali.</p>
+
+<main class="wrap stack" id="main">
+  <section class="hero" id="hero">
+    <p class="eyebrow">Prima di comprare un farmaco online</p>
+    <h1>Fai il clic giusto.</h1>
+    <p class="lead">Incolla il link o il messaggio che hai ricevuto. Lo controlliamo con l’elenco del Ministero della Salute e la banca dati AIFA, qui sul tuo dispositivo.</p>
   </section>
-  <form class="panel input-panel" id="seller-form" novalidate>
-    <p class="mode-note" id="mode-note" hidden></p>
-    <label for="seller">Link o messaggio</label>
-    <textarea id="seller" rows="2" maxlength="2400" autocomplete="off" spellcheck="false" placeholder="Incolla il link o il testo ricevuto"></textarea>
-    <details id="extra-addresses">
-      <summary>Aggiungi l’indirizzo aperto o il link del logo</summary>
-      <label for="opened">Indirizzo nella barra del browser</label>
-      <input id="opened" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="opened-hint" placeholder="Incolla l’indirizzo che si è aperto">
-      <p class="caption field-hint" id="opened-hint">Se il sito è già aperto, copia l’indirizzo dalla barra del browser.</p>
-      <label for="badge">Link del logo</label>
-      <input id="badge" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="badge-hint" placeholder="Incolla il link del logo">
-      <p class="caption" id="badge-hint">Sul sito della farmacia, tieni premuto sul logo e copia il collegamento. Se hai solo il link del sito, puoi comunque cercarlo nell’elenco.</p>
-    </details>
-    <details id="offer-field">
-      <summary>Testo dell’offerta</summary>
-      <label for="offer-text">Testo da verificare</label>
-      <textarea id="offer-text" maxlength="12000" rows="3" autocomplete="off" spellcheck="false"></textarea>
-    </details>
-    <div class="actions form-actions">
-      <button class="primary" type="submit">Verifica</button>
-      <button type="button" id="reset-demo" hidden>Torna alla verifica di un sito</button>
+
+  <section class="card verdict" id="seller-result" aria-labelledby="outcome-title" aria-live="polite" hidden>
+    <div class="verdict-head">
+      <span class="verdict-icon" aria-hidden="true"></span>
+      <div>
+        <p class="verdict-label" id="verdict-label"></p>
+        <h2 id="outcome-title" tabindex="-1"></h2>
+      </div>
     </div>
-    <p id="input-feedback" class="input-error" role="status" hidden></p>
-  </form>
-  <section class="panel result" id="seller-result" aria-labelledby="outcome-title" hidden>
-    <h2 id="outcome-title" tabindex="-1"></h2>
-    <p id="outcome-detail"></p>
-    <dl id="seller-evidence" class="comparison"></dl>
-    <section id="offer-evidence" hidden aria-labelledby="offer-title">
-      <h3 id="offer-title">Controllo AIFA</h3>
-      <ul class="offer-checks" id="offer-checks"></ul>
+    <p class="verdict-action" id="outcome-detail"></p>
+
+    <div class="buttons" role="group" aria-label="Cosa fare adesso">
+      <button type="button" class="big primary" id="copy-reply">
+        <span class="btn-icon" aria-hidden="true">➜</span><span>Manda alla famiglia</span>
+      </button>
+      <a class="big danger" id="report-email" hidden>
+        <span class="btn-icon" aria-hidden="true">!</span><span>Segnala ad AIFA</span>
+      </a>
+      <button type="button" class="big" id="ask-pharmacist" aria-expanded="false" aria-controls="pharmacist">
+        <span class="btn-icon" aria-hidden="true">✚</span><span>Chiedi al farmacista</span>
+      </button>
+    </div>
+    <p id="copy-feedback" class="note" role="status" hidden></p>
+    <textarea id="copy-fallback" rows="5" aria-label="Messaggio da copiare" hidden readonly></textarea>
+
+    <div class="pharmacist" id="pharmacist" hidden>
+      <p class="note">Mostra o invia questo messaggio al tuo farmacista. Puoi modificarlo.</p>
+      <textarea id="pharmacist-note" rows="6" aria-label="Messaggio per il farmacista"></textarea>
+      <button type="button" id="copy-pharmacist">Copia il messaggio</button>
+    </div>
+
+    <section class="why" aria-labelledby="why-title">
+      <h3 id="why-title">Perché</h3>
+      <dl id="seller-evidence" class="evidence"></dl>
+      <ul class="checks" id="offer-checks" hidden></ul>
     </section>
-    <details id="signals" hidden>
-      <summary>Segnali da riconoscere</summary>
+
+    <details class="signals" id="signals" hidden>
+      <summary>Segnali da notare</summary>
+      <p class="note">Sono indizi tipici delle offerte irregolari. Da soli non decidono l’esito.</p>
       <ul id="signal-list"></ul>
     </details>
-    <p class="caption" id="source-note"></p>
-    <div class="actions result-actions">
-      <a class="action-link" id="official-entry" target="_blank" rel="noopener noreferrer">Apri l’elenco del Ministero</a>
-      <button type="button" id="copy-reply">Copia la risposta</button>
-    </div>
-    <details class="result-help">
-      <summary>Chiedi al farmacista</summary>
-      <p>Mostra il risultato e chiedi se il medicinale richiede la ricetta o come verificare l’indirizzo.</p>
-    </details>
-    <div id="report" hidden>
-      <a id="report-email">Prepara una segnalazione PEC ad AIFA</a>
-      <p class="caption"><a href="https://www.aifa.gov.it/it/contrasto-al-crimine-farmaceutico" target="_blank" rel="noopener noreferrer">Istruzioni AIFA per le segnalazioni</a></p>
-    </div>
-    <p id="copy-feedback" class="caption" role="status" hidden></p>
-    <textarea id="copy-fallback" rows="5" aria-label="Risposta da copiare" hidden readonly></textarea>
+
+    <p class="source" id="source-note"></p>
+    <a class="source-link" id="official-entry" target="_blank" rel="noopener noreferrer">Apri l’elenco del Ministero</a>
   </section>
-  <details class="examples">
-    <summary>Prova un esempio con un sito inventato</summary>
-    <div class="case-options" role="group" aria-label="Esempi">
-      <button type="button" data-example="different">Logo con un altro indirizzo</button>
-      <button type="button" data-example="match">Indirizzi uguali</button>
-      <button type="button" data-example="redirected">Si apre un sito diverso</button>
-      <button type="button" data-example="missing">Voce non trovata</button>
+
+  <form class="card ask" id="seller-form" novalidate>
+    <p class="mode-note" id="mode-note" hidden></p>
+    <label class="field-label" for="seller">Link o messaggio ricevuto</label>
+    <textarea id="seller" rows="3" maxlength="2400" autocomplete="off" spellcheck="false" placeholder="Es. un link a una farmacia online o il testo di un annuncio"></textarea>
+    <details id="offer-field">
+      <summary>Aggiungi il testo dell’offerta</summary>
+      <label class="field-label" for="offer-text">Testo dell’offerta</label>
+      <textarea id="offer-text" maxlength="12000" rows="3" autocomplete="off" spellcheck="false"></textarea>
+    </details>
+    <details id="extra-addresses">
+      <summary>Hai aperto il sito? Aggiungi più dettagli</summary>
+      <label class="field-label" for="opened">Indirizzo nella barra del browser</label>
+      <input id="opened" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="opened-hint">
+      <p class="note" id="opened-hint">Se il link ti ha portato su un altro sito, incolla qui l’indirizzo che vedi in alto.</p>
+      <label class="field-label" for="badge">Link del logo europeo</label>
+      <input id="badge" type="url" maxlength="1500" autocomplete="off" spellcheck="false" aria-describedby="badge-hint">
+      <p class="note" id="badge-hint">Sul sito, tieni premuto sul logo con la croce verde e la bandiera italiana e copia il collegamento.</p>
+    </details>
+    <button class="big primary submit" type="submit">Verifica</button>
+    <button type="button" class="link-button" id="reset-demo" hidden>Torna alla verifica di un sito vero</button>
+    <p id="input-feedback" class="input-error" role="status" hidden></p>
+  </form>
+
+  <details class="card examples">
+    <summary>Prova con un esempio inventato</summary>
+    <div class="chips" role="group" aria-label="Esempi">
+      <button type="button" data-example="match">Farmacia nell’elenco</button>
+      <button type="button" data-example="different">Logo copiato</button>
+      <button type="button" data-example="missing">Sito fuori elenco</button>
+      <button type="button" data-example="redirected">Il link apre un altro sito</button>
     </div>
-    <p><a href="./palestra.html#source-check">Prova anche il caso a sorpresa</a></p>
   </details>
 </main>
-<footer class="wrap footer">
-  <p>Hai un dubbio su un medicinale? Chiedi al farmacista. In emergenza, chiama il <a href="tel:112">112</a>.</p>
-  <p><a href="./checker.html">Controlla un’offerta o una confezione con i dati AIFA</a></p>
+
+<footer class="wrap foot">
+  <div class="sos">
+    <span class="sos-num" aria-hidden="true">112</span>
+    <p>Stai male dopo aver preso un medicinale? Chiama il <a href="tel:112">112</a>.<br>Per ogni dubbio, chiedi al farmacista o al medico.</p>
+  </div>
+  <p class="fine">Il Clic Giusto non dà consigli medici e non sostituisce il farmacista. Fonti: Ministero della Salute, AIFA (IODL 2.0).</p>
 </footer>
 </body>
 </html>

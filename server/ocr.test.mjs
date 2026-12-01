@@ -11,19 +11,22 @@ after(() => stopOcr());
 const fixture = async name => (await readFile(new URL(`../tools/test-fixtures/ocr/${name}`, import.meta.url))).toString('base64');
 const check = facts => checkFacts(facts, { inspect: async () => { throw new Error('offline'); } });
 
-test('server OCR reads the fixtures and ambiguous sale evidence stays advisory', async () => {
+test('server OCR reads the fixtures; a prescription medicine offered for sale is red', async () => {
+  // A price two lines below the product name is still that product's price (shop cards and
+  // chat bubbles split them), so these offers are red. The research peptide stays a warning
+  // in this legacy checker.
   const expected = {
-    'chat-papa-mounjaro.png': [/MOUNJARO/, /SENZA RICETTA/i, 'prescription'],
-    'shop-retatrutide-research-use.png': [/Retatrutide/, /research use only/i, 'unauthorised'],
-    'shop-wegovy-no-prescription.png': [/Wegovy/, /11111111111/, 'prescription']
+    'chat-papa-mounjaro.png': [/MOUNJARO/, /SENZA RICETTA/i, 'prescription', 'red', 'fail'],
+    'shop-retatrutide-research-use.png': [/Retatrutide/, /research use only/i, 'unauthorised', 'amber', 'warn'],
+    'shop-wegovy-no-prescription.png': [/Wegovy/, /11111111111/, 'prescription', 'red', 'fail']
   };
-  for (const [name, [a, b, signal]] of Object.entries(expected)) {
+  for (const [name, [a, b, signal, verdict, status]] of Object.entries(expected)) {
     const facts = await readFactsOnServer({ data: await fixture(name), mediaType: 'image/png' });
     assert.match(facts.transcript, a, name);
     assert.match(facts.transcript, b, name);
     const result = await check(facts);
-    assert.equal(result.verdict, 'amber', name);
-    assert.ok(result.checks.some(c => c.id === signal && c.status === 'warn'), name);
+    assert.equal(result.verdict, verdict, name);
+    assert.ok(result.checks.some(c => c.id === signal && c.status === status), name);
   }
 });
 
