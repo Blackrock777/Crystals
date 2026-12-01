@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/*.mjs": {
+      "includeFiles": "{dist/engine.js,dist/vendor/*.js,dist/data/*.json,dist/ocr/offline.js,node_modules/tesseract.js-core/*.wasm}",
+      "maxDuration": 120
+    }
+  }
+}

@@ -1,6 +1,7 @@
 {
   "name": "il-clic-giusto",
   "private": true,
+  "workspaces": ["server"],
   "scripts": {
     "setup": "npm --prefix server ci && npm --prefix tools/browser-tests ci",
     "start": "node server/server.mjs",

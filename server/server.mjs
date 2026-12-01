@@ -16,7 +16,7 @@ import http from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { readFile, stat } from 'node:fs/promises';
 import { join, normalize, extname, dirname, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { ExtractionError } from './extract.mjs';
 import { createReader } from './reader.mjs';
@@ -62,7 +62,7 @@ const TYPES = {
 const IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
 
 // Enable forwarded addressing only behind an ingress that appends the trusted client address.
-const { allowed, clientIp } = createLimiter({ trustProxy: process.env.RENDER === 'true' || process.env.TRUST_PROXY === '1' });
+const { allowed, clientIp } = createLimiter({ trustProxy: process.env.RENDER === 'true' || process.env.VERCEL === '1' || process.env.TRUST_PROXY === '1' });
 
 function send(res, status, body, headers = {}) {
   const data = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body);
@@ -107,15 +107,14 @@ async function serveStatic(req, res) {
   }
 }
 
-const server = http.createServer(async (req, res) => {
+export async function handleRequest(req, res) {
   const ip = clientIp(req);
   const path = new URL(req.url, 'http://x').pathname;
   try {
     if (path === '/api/status' && req.method === 'GET') {
-      // version: the deployed commit (Render sets RENDER_GIT_COMMIT), to tell at a glance whether
-      // the live site has picked up a merge.
+      // Include the deployed commit so /api/status can confirm a rollout.
       return send(res, 200, { ai: Boolean(reader.read), provider: reader.provider, model: reader.model, serverOcr: true, inspect: true, observatory: false, telegram: Boolean(bot),
-        version: (process.env.RENDER_GIT_COMMIT || process.env.SOURCE_VERSION || '').slice(0, 7) || null });
+        version: (process.env.RENDER_GIT_COMMIT || process.env.VERCEL_GIT_COMMIT_SHA || process.env.SOURCE_VERSION || '').slice(0, 7) || null });
     }
     if (path === '/api/extract' && req.method === 'POST') {
       if (!reader.read) return send(res, 503, { error: 'config', message: 'Screenshot reading by AI is not configured on this server.' });
@@ -146,6 +145,11 @@ const server = http.createServer(async (req, res) => {
     if (bot && path === bot.webhookPath && req.method === 'POST') {
       if (!bot.verify(req.headers['x-telegram-bot-api-secret-token'])) return send(res, 403, { error: 'forbidden' });
       const update = await readJson(req, 1_000_000);
+      if (process.env.VERCEL === '1') {
+        // A function can be suspended after replying, so finish the webhook in this request.
+        await bot.handleUpdate(update);
+        return send(res, 200, { ok: true });
+      }
       send(res, 200, { ok: true });           // answer Telegram at once, then work
       bot.handleUpdate(update);
       return;
@@ -161,11 +165,13 @@ const server = http.createServer(async (req, res) => {
     console.error(error);
     return send(res, 500, { error: 'server', message: 'Something went wrong.' });
   }
-});
+}
 
-server.listen(PORT, () => {
-  console.log(`Secondo Clic on http://localhost:${PORT} · screenshots: ${reader.provider ? reader.provider + ' (' + reader.model + '), server OCR as fallback' : 'server OCR (no outside service)'} · Telegram: ${bot ? 'on' : 'off'}`);
-  if (!bot) return;
-  const mode = process.env.TELEGRAM_MODE || (publicUrl ? 'webhook' : 'polling');
-  (mode === 'webhook' ? bot.startWebhook(publicUrl) : bot.startPolling()).catch(error => console.error('Telegram bot not started: ' + error.message));
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  http.createServer(handleRequest).listen(PORT, () => {
+    console.log(`Secondo Clic on http://localhost:${PORT} · screenshots: ${reader.provider ? reader.provider + ' (' + reader.model + '), server OCR as fallback' : 'server OCR (no outside service)'} · Telegram: ${bot ? 'on' : 'off'}`);
+    if (!bot) return;
+    const mode = process.env.TELEGRAM_MODE || (publicUrl ? 'webhook' : 'polling');
+    (mode === 'webhook' ? bot.startWebhook(publicUrl) : bot.startPolling()).catch(error => console.error('Telegram bot not started: ' + error.message));
+  });
+}

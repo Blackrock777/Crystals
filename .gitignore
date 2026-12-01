@@ -1,5 +1,7 @@
 node_modules/
 .env
+.env.local
+.vercel/
 server/data/
 build/
 .DS_Store
