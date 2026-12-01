@@ -66,7 +66,9 @@
       const host = link && info.linkUrl !== info.srcUrl ? link.hostname : page?.hostname;
       return host ? { site: host, source: 'image' } : null;
     }
-    if (info?.linkUrl) return link ? { site: link.hostname, source: 'link' } : null;
+    // The path and query travel too, so a wrapped link ("google.com/url?q=…") can be
+    // unwrapped to the real seller. The port is dropped: it is not part of the seller.
+    if (info?.linkUrl) return link ? { site: (link.hostname + link.pathname + link.search).slice(0, 2000), source: 'link' } : null;
     if (!page) return null;
     const input = { site: page.hostname, opened: page.hostname, source: 'page', capture: true };
     if (!evidence || evidence.origin !== page.origin) return input;

@@ -162,3 +162,32 @@ test('every interface string exists in both languages', () => {
   assert.deepEqual(Object.keys(STRINGS.en).sort(), Object.keys(STRINGS.it).sort());
   for (const lang of ['it', 'en']) for (const [key, text] of Object.entries(STRINGS[lang])) assert.ok(text.trim(), `${lang} ${key}`);
 });
+
+test('a link copied from Google, Facebook or Outlook is checked at its real destination', () => {
+  const real = encodeURIComponent('https://www.farmaciaporta.test/offer');
+  for (const wrapped of [
+    `https://www.google.com/url?sa=t&url=${real}&usg=x`,
+    `https://www.google.it/url?q=${real}`,
+    `https://l.facebook.com/l.php?u=${real}&h=x`,
+    `https://eur01.safelinks.protection.outlook.com/?url=${real}&data=x`,
+    `Guarda qui https://l.instagram.com/?u=${real}`
+  ]) {
+    const site = checkSeller({ seller: wrapped, register });
+    assert.equal(site.host, 'www.farmaciaporta.test', wrapped);
+    assert.equal(site.listing, 'listed', wrapped);
+    assert.ok(site.via, wrapped);
+  }
+});
+
+test('search engines, social networks, chats and shorteners are not judged as sellers', () => {
+  const cases = [['https://www.google.com', 'search'], ['google.it/search?q=farmacia', 'search'], ['https://www.facebook.com/somepage', 'social'],
+    ['wa.me/393331234567', 'messaging'], ['https://bit.ly/abc', 'shortener'], ['https://www.bing.com', 'search']];
+  for (const [seller, platform] of cases) {
+    const result = checkOffer({ seller, register, medicines });
+    assert.equal(result.site.platform, platform, seller);
+    assert.equal(result.verdict, 'amber', seller);
+    assert.equal(result.reportEmail, null, seller);
+  }
+  // A prescription medicine offered on a social network is still red.
+  assert.equal(checkOffer({ seller: 'https://www.instagram.com/x ' + prescriptionOffer, register, medicines }).verdict, 'red');
+});

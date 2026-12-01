@@ -37,7 +37,7 @@ test('two different Ministry entries on one page are ambiguous', () => {
 test('right-click targets become the right check', () => {
   const page = origin + '/prodotto';
   assert.deepEqual(buildInput({ selectionText: '  Amoxicillina 35 €  ' }, page, null), { text: 'Amoxicillina 35 €', source: 'selection', pageHost: 'farmaciaporta.test' });
-  assert.deepEqual(buildInput({ linkUrl: 'https://farmaciaporto.test:8443/x' }, page, null), { site: 'farmaciaporto.test', source: 'link' });
+  assert.deepEqual(buildInput({ linkUrl: 'https://farmaciaporto.test:8443/x?a=1' }, page, null), { site: 'farmaciaporto.test/x?a=1', source: 'link' });
   assert.equal(buildInput({ linkUrl: 'https://farmaciaporta.test@altro.example/' }, page, null).source, 'hiddenAddress');
   assert.deepEqual(buildInput({ mediaType: 'image', srcUrl: 'https://cdn.example/a.png' }, page, null), { site: 'farmaciaporta.test', source: 'image' });
   const read = buildInput({}, page, { origin, text: 'Testo', candidates: [{ href: entry('P1'), label: '' }] });

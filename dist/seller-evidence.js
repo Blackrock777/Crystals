@@ -20,13 +20,66 @@
     return url;
   }
 
+  // Links copied from a search result, a social post or an email are often wrappers
+  // ("google.com/url?q=<real site>"). The seller is the destination inside, not Google.
+  const GOOGLE = /(?:^|\.)google\.(?:[a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})$/;
+  function wrappedTarget(url) {
+    const host = url.hostname.toLowerCase().replace(/\.$/, '');
+    const path = url.pathname.toLowerCase();
+    const param = (...names) => names.map(n => url.searchParams.get(n)).find(Boolean) || null;
+    if (GOOGLE.test(host) && ['/url', '/imgres', '/aclk'].includes(path)) return param('q', 'url', 'adurl', 'imgrefurl');
+    if (GOOGLE.test(host) && path === '/search') {
+      const query = param('q');
+      return query && /^(?:https?:\/\/|www\.)\S+$/i.test(query.trim()) ? query.trim() : null;
+    }
+    if (/^(?:l|lm)\.facebook\.com$|^l\.messenger\.com$|^l\.instagram\.com$|^l\.threads\.net$/.test(host)) return param('u');
+    if (/\.safelinks\.protection\.outlook\.com$/.test(host)) return param('url');
+    if (/(?:^|\.)youtube\.com$/.test(host) && path === '/redirect') return param('q');
+    if (host === 'out.reddit.com') return param('url');
+    if (/(?:^|\.)duckduckgo\.com$/.test(host) && path === '/l/') return param('uddg');
+    if (/(?:^|\.)bing\.com$/.test(host) && path === '/ck/a') {
+      const u = param('u');
+      if (u && u.startsWith('a1')) {
+        try { return atob(u.slice(2).replace(/-/g, '+').replace(/_/g, '/')); } catch { return null; }
+      }
+    }
+    return null;
+  }
+
+  function unwrap(url) {
+    let via = null;
+    for (let hop = 0; hop < 3; hop++) {
+      const inner = wrappedTarget(url);
+      const next = inner && webUrl(inner.trim());
+      if (!next) break;
+      via ||= url.hostname.replace(/^www\./, '');
+      url = next;
+    }
+    return { url, via };
+  }
+
+  // Sites that are never the seller: a search engine, a social network, a chat or a link
+  // shortener. Checking them against the pharmacy register would say nothing useful.
+  function platformOf(host) {
+    const h = String(host || '').toLowerCase().replace(/\.$/, '').replace(/^www\./, '');
+    const is = list => list.some(d => h === d || h.endsWith('.' + d));
+    if (GOOGLE.test(h) || is(['bing.com', 'duckduckgo.com', 'yahoo.com', 'ecosia.org', 'qwant.com', 'baidu.com', 'yandex.com', 'yandex.ru', 'startpage.com', 'search.brave.com'])) return 'search';
+    if (is(['whatsapp.com', 'wa.me', 't.me', 'telegram.me', 'telegram.org', 'messenger.com', 'signal.me', 'snapchat.com'])) return 'messaging';
+    if (is(['facebook.com', 'fb.com', 'fb.me', 'instagram.com', 'tiktok.com', 'x.com', 'twitter.com', 'youtube.com', 'youtu.be', 'reddit.com', 'linkedin.com', 'pinterest.com', 'threads.net', 'tumblr.com', 'vk.com'])) return 'social';
+    if (is(['bit.ly', 't.co', 'tinyurl.com', 'goo.gl', 'ow.ly', 'buff.ly', 'is.gd', 'cutt.ly', 'rebrand.ly', 'shorturl.at', 'lnkd.in', 'tiny.cc', 'rb.gy', 'shorturl.com', 'linktr.ee'])) return 'shortener';
+    return null;
+  }
+
   function sellerAddress(value) {
     const text = String(value || '').trim();
     const candidates = /\s/u.test(text) ? text.match(/(?:https?:\/\/|www\.)[^\s<>"«»]+/gi) || [] : [text];
     const urls = candidates.map(candidate => webUrl(candidate.replace(/[.,!?…)\]}]+$/u, '')));
     if (!urls.length || urls.some(url => !url)) return { error: 'invalid' };
-    const hosts = [...new Set(urls.map(url => url.hostname.replace(/\.$/, '')))];
-    return hosts.length === 1 ? { host: hosts[0] } : { error: 'multiple' };
+    const found = urls.map(unwrap);
+    const hosts = [...new Set(found.map(({ url }) => url.hostname.replace(/\.$/, '')))];
+    if (hosts.length !== 1) return { error: 'multiple' };
+    const via = found.find(f => f.via)?.via || null;
+    return via ? { host: hosts[0], via } : { host: hosts[0] };
   }
 
   function badgeTarget(value, demo) {
@@ -60,6 +113,7 @@
     const destinationChanged = comparableHost(checkedHost) !== comparableHost(host);
     if (demo && ![host, checkedHost].every(value => value.endsWith('.example'))) return { error: 'realDemo' };
     const available = Boolean(register?.entries?.length);
+    const platform = platformOf(checkedHost);
     const listed = engine.registerEntry(checkedHost, register);
     const badgeInfo = badgeTarget(badge.trim(), demo);
     const matchesCode = entry => engine.entryCodes(entry).some(code => code.toUpperCase() === badgeInfo.code);
@@ -69,7 +123,7 @@
     // (Cyrillic а, xn--…) is compared as "farmacialibia.it". A decoded host that is itself
     // registered is a homoglyph copy, the strongest kind of imitation.
     let similar = null;
-    if (!listed && available) {
+    if (!listed && available && !platform) {
       const plain = engine.skeleton(engine.unpuny(comparableHost(checkedHost)));
       const copied = plain !== comparableHost(checkedHost) && engine.registerEntry(plain, register);
       const near = copied ? { entry: copied, strong: true } : engine.lookalike(plain, register);
@@ -89,6 +143,8 @@
       badgeHost: badgeInfo.host,
       entryHosts: badgeState === 'matching' ? [listed.domain] : linked.map(entry => entry.domain),
       similar,
+      platform,
+      via: address.via || null,
       officialUrl: !demo && listed?.code ? engine.entryUrl(listed.code) : engine.SOURCES.directory.url
     };
   }
@@ -123,7 +179,13 @@
         listedNoAifa: ['Il sito è nell’elenco. Il medicinale è da verificare', 'I dati AIFA non sono disponibili ora. Chiedi al farmacista se il medicinale richiede la ricetta.'],
         listed: ['Il sito è nell’elenco. Il logo non è verificato', 'Sul sito, il logo deve aprire la sua scheda sul sito del Ministero. Controllalo prima di acquistare.'],
         unavailable: ['Elenco del Ministero non disponibile', 'Cerca l’indirizzo nell’elenco ufficiale o chiedi al farmacista.'],
-        offer: ['Offerta da verificare', 'Chiedi al farmacista. Per controllare anche il venditore, aggiungi il link del sito.']
+        offer: ['Offerta da verificare', 'Chiedi al farmacista. Per controllare anche il venditore, aggiungi il link del sito.'],
+        platform: {
+          search: ['È un motore di ricerca, non il venditore', 'Apri il risultato e controlla l’indirizzo della farmacia, oppure incolla qui il link del sito che vende.'],
+          social: ['È un social network, non una farmacia', 'In Italia i farmaci si vendono online solo sui siti delle farmacie autorizzate. Se il post porta a un sito, controlla quel link.'],
+          messaging: ['È una chat, non una farmacia', 'I farmaci non si vendono via chat. Se ti hanno mandato il link di un sito, controlla quello.'],
+          shortener: ['Link abbreviato: non mostra il sito vero', 'Non sappiamo dove porta. Chiedi il link completo o, se lo apri, controlla l’indirizzo che compare.']
+        }
       },
       check: {
         unauthorised: 'Contiene una sostanza non autorizzata in Italia',
@@ -167,7 +229,13 @@
         listedNoAifa: ['The site is on the register. The medicine needs checking', 'AIFA data is unavailable right now. Ask a pharmacist whether the medicine needs a prescription.'],
         listed: ['The site is on the register. The logo is not checked', 'On the site, the logo must open its own entry on the Ministry site. Check it before buying.'],
         unavailable: ['Ministry register unavailable', 'Look up the address on the official register or ask a pharmacist.'],
-        offer: ['Offer to check', 'Ask a pharmacist. To check the seller too, add the site’s link.']
+        offer: ['Offer to check', 'Ask a pharmacist. To check the seller too, add the site’s link.'],
+        platform: {
+          search: ['This is a search engine, not the seller', 'Open the result and check the pharmacy’s own address, or paste the link of the site that sells.'],
+          social: ['This is a social network, not a pharmacy', 'In Italy medicines are sold online only on the sites of authorised pharmacies. If the post links to a site, check that link.'],
+          messaging: ['This is a chat, not a pharmacy', 'Medicines are not sold by chat. If you were sent a site’s link, check that one.'],
+          shortener: ['Shortened link: it hides the real site', 'We can’t tell where it leads. Ask for the full link or, if you open it, check the address that appears.']
+        }
       },
       check: {
         unauthorised: 'Contains a substance not authorised in Italy',
@@ -200,6 +268,7 @@
   function offerVerdict(site, restriction, offerUnavailable, L) {
     const v = L.verdict;
     if (restriction) return ['red', ...(restriction.unauthorised ? v.unauthorised : v.prescription)];
+    if (site?.platform && site.badgeState !== 'different') return ['amber', ...v.platform[site.platform]];
     if (site?.badgeState === 'different') return ['red', ...v.different];
     if (site?.similar?.strong) return ['red', ...v.imitation(site.similar.domain)];
     if (site?.listing === 'missing') return ['red', ...v.missing];

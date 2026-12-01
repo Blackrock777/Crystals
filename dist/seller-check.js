@@ -123,6 +123,13 @@ function showSiteEvidence(result) {
   if (result.similar && !result.entryHosts.includes(result.similar.domain)) rows.push(evidenceRow(t('row.similar'), result.similar.domain, {
     address: true, compareWith: checkedHost
   }));
+  if (result.via) rows.splice(1, 0, evidenceRow(t('row.via'), result.via, { address: true }));
+  if (result.platform) {
+    // A search engine, social network, chat or shortener is not a seller: no register rows.
+    rows.push(evidenceRow(t('row.platform'), t('platform.' + result.platform)));
+    evidence.replaceChildren(...rows);
+    return;
+  }
   const authority = t(demo ? 'row.demoRegister' : 'row.register');
   const opened = result.destinationChanged && result.listing !== 'unavailable';
   const listing = t(opened ? (result.listing === 'listed' ? 'listing.openedListed' : 'listing.openedMissing') : 'listing.' + result.listing);
