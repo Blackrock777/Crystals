@@ -61,7 +61,7 @@
   // against the snapshot) that are sold online. Any sale to the public is illegal.
   // weak: short aliases that need dose or form context to count.
   const UNAUTHORISED = [
-    { aliases: ['retatrutide', 'retatrutida', 'ly3437943'], weak: ['reta'], kind: 'experimental', name: 'Retatrutide', src: 'glp1Alert' },
+    { aliases: ['retatrutide', 'retatrutida', 'ly3437943', 'reta trutide', 'triple g', 'tripla g', 'glp 3', 'glp3'], weak: ['reta', 'r3ta', 'ggg'], kind: 'experimental', name: 'Retatrutide', src: 'glp1Alert' },
     { aliases: ['cagrilintide', 'cagrisema'], kind: 'experimental', name: 'Cagrilintide', src: 'glp1Alert' },
     { aliases: ['survodutide'], kind: 'experimental', name: 'Survodutide', src: 'glp1Alert' },
     { aliases: ['mazdutide'], kind: 'experimental', name: 'Mazdutide', src: 'glp1Alert' },

@@ -80,7 +80,7 @@ test('one engine combines medicine restrictions and seller evidence with separat
     ['completed purchase is not an offer', { seller: 'Ho pagato amoxicillina 500 mg 35 € in farmacia.', medicines }, 'amber'],
     ['offer text without website', { offerText: prescriptionOffer, medicines }, 'red'],
     ['offer text and missing medicine data', { ...sameSite, offerText: prescriptionOffer, medicines: null }, 'amber'],
-    ['signals without medicine or seller', { offerText: 'Solo oggi, paghi in crypto.', medicines }, 'amber'],
+    ['signals without medicine or seller', { offerText: 'Solo oggi, paghi in crypto.', medicines }, 'info'],
     ['missing register', { ...sameSite, register: null }, 'amber']
   ];
   for (const [label, input, verdict] of cases) assert.equal(checkOffer(input).verdict, verdict, label);
@@ -131,7 +131,7 @@ test('signals are listed but never decide the colour', () => {
   const listed = checkOffer({ ...sameSite, offerText: pressure });
   assert.equal(listed.verdict, 'green');
   assert.ok(listed.signals.length >= 3);
-  assert.equal(checkOffer({ offerText: pressure, medicines }).verdict, 'amber');
+  assert.equal(checkOffer({ offerText: pressure, medicines }).verdict, 'info');
 });
 
 test('homoglyph and http badge copies are caught', () => {
@@ -149,7 +149,7 @@ test('results come in English on request; the pharmacist note and AIFA report st
   assert.equal(en.verdict, it.verdict);
   assert.equal(en.reason, 'This medicine is sold only with a prescription');
   assert.match(en.action, /cannot be bought online/);
-  assert.match(en.checks[0].title, /^Active ingredient amoxicillina: prescription needed/);
+  assert.match(en.checks[0].title, /active ingredient: amoxicillina\) can only be bought with a doctor’s prescription/);
   assert.match(en.familyMessage, /^I checked the offer/);
   assert.equal(en.pharmacistNote, it.pharmacistNote);
   assert.equal(en.reportEmail.body, it.reportEmail.body);
@@ -234,4 +234,33 @@ test('a Google ad link without its destination says the seller is hidden', () =>
   const card = checkOffer({ offerText: 'Sponsorizzato\nwww.farmacia-nebbia-online.test\nAmoxicillina 1 g a 19 €', register, medicines });
   assert.equal(card.site.host, 'www.farmacia-nebbia-online.test');
   assert.equal(card.verdict, 'red');
+});
+
+test('no trade name ever appears in a result, a message, a note or a report', () => {
+  const real = require('../../dist/data/register.json');
+  const ingredientWords = new Set(medicines.ingredients.flatMap(([key]) => key.split(' ')));
+  const brands = [...new Set(medicines.names.map(([key]) => key))]
+    .filter(key => /^[a-z]{6,}$/.test(key) && !ingredientWords.has(key));
+  const step = Math.max(1, Math.floor(brands.length / 300));
+  const sample = brands.filter((_, i) => i % step === 0).slice(0, 300);
+  assert.ok(sample.length >= 250, `sample of ${sample.length} from ${brands.length}`);
+  for (const brand of sample) {
+    for (const lang of ['it', 'en']) {
+      const result = checkOffer({ seller: `${brand} 10 mg 20 compresse 19 € senza ricetta www.offerte-salute.example`, products: [brand], register: real, medicines, lang });
+      const shown = [result.reason, result.action, result.danger, result.familyMessage, result.pharmacistNote,
+        result.reportEmail?.subject, result.reportEmail?.body, ...result.checks.map(c => c.title), ...result.signals].join(' ').toLowerCase();
+      assert.ok(!new RegExp(`\\b${brand}\\b`).test(shown), `${brand} (${lang}) appears in: ${shown.slice(0, 200)}`);
+    }
+  }
+});
+
+test('names from a screenshot join the check, and a short question with a medicine name is understood', () => {
+  const real = require('../../dist/data/register.json');
+  const fromShot = checkOffer({ seller: 'www.slim-shop.example', products: ['tirzepatide'], register: real, medicines });
+  assert.equal(fromShot.verdict, 'red');
+  assert.match(fromShot.checks[0].title, /tirzepatide/);
+  const question = checkOffer({ seller: 'serve la ricetta per la tachipirina?', register: real, medicines });
+  assert.notEqual(question.reason, 'Non abbiamo trovato niente da controllare');
+  assert.equal(checkOffer({ seller: 'ciao', register: real, medicines }).verdict, 'info');
+  assert.equal(checkOffer({ offerText: 'R3TA 10 mg 119 € for research use only', register: real, medicines }).verdict, 'red');
 });

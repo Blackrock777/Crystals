@@ -183,7 +183,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   await page.waitForSelector('#copy-fallback:not([hidden])');
   const reply = await page.locator('#copy-fallback').inputValue();
   assert.match(reply, /farmacia-porto\[\.\]example/);
-  assert.match(reply, /farmacia-porta\[\.\]example/);
+  assert.match(reply, /farmacia-porta\.example/);
   assert.match(reply, /https:\/\/www\.salute\.gov\.it\//);
   await page.getByRole('button', { name: 'Farmacia nell’elenco' }).click();
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'green');
@@ -196,7 +196,7 @@ test('the mobile checker shows a wrong badge entry and copies its evidence witho
   ]);
   await page.click('#copy-reply');
   await page.waitForSelector('#copy-fallback:not([hidden])');
-  assert.match(await page.locator('#copy-fallback').inputValue(), /Il link apre farmacia-porta\[\.\]example/);
+  assert.match(await page.locator('#copy-fallback').inputValue(), /Il link apre farmacia-porta\.example/);
   await page.getByRole('button', { name: 'Sito fuori elenco' }).click();
   assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   await page.click('#reset-demo');
@@ -227,7 +227,7 @@ test('the mobile result passes its evidence to the native share sheet on support
     await page.getByRole('button', { name: 'Logo copiato' }).click();
     await page.getByRole('button', { name: 'Manda alla famiglia' }).click();
     const text = await page.evaluate(() => window.sharedForTest);
-    assert.match(text, /farmacia-porto\[\.\]example.*farmacia-porta\[\.\]example/);
+    assert.match(text, /farmacia-porto\[\.\]example \(non aprirlo\).*farmacia-porta\.example/);
     assert.match(text, /https:\/\/www\.salute\.gov\.it\//);
   } finally { await page.close(); }
 });
@@ -456,5 +456,43 @@ test('the emergency line reads "Chiama il 112." with a working tel: link', async
     await page.goto(`${base}/seller-check.html`);
     assert.match(await page.locator('[data-i18n-tel]').textContent(), /Chiama il 112\.$/);
     assert.equal(await page.locator('[data-i18n-tel] a').getAttribute('href'), 'tel:112');
+  } finally { await page.close(); }
+});
+
+test('a screenshot is read by the AI reader, checked by the official rules, and shows no brand', async () => {
+  const page = await browser.newPage({ locale: 'it-IT', viewport: { width: 390, height: 900 } });
+  try {
+    const bodies = [];
+    await page.route('**/api/extract', async route => {
+      bodies.push(JSON.parse(route.request().postData()));
+      await route.fulfill({ json: { facts: {
+        relevant: true, transcript: 'SLIM ITALIA\nPenna dimagrante 5 mg senza ricetta\n89 € spedizione discreta\nwww.dimagrisci-subito.example',
+        domains: ['dimagrisci-subito.example'], products: ['tirzepatide'], phrases: { noRx: 'senza ricetta' }, channel: 'social'
+      }, provider: 'claude' } });
+    });
+    await page.goto(`${base}/seller-check.html`);
+    await page.setInputFiles('#shot-input', join(root, '..', 'tools', 'test-fixtures', 'ocr', 'chat-papa-mounjaro.png'));
+    await page.waitForSelector('#seller-result:not([hidden])', { timeout: 20000 });
+    assert.equal(bodies[0].mediaType, 'image/jpeg');
+    assert.match(await page.locator('#shot-status').textContent(), /letto dall’AI/);
+    assert.equal(await page.inputValue('#seller'), 'dimagrisci-subito.example');
+    assert.match(await page.inputValue('#offer-text'), /spedizione discreta/);
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
+    assert.match(await page.locator('#offer-checks').textContent(), /tirzepatide/);
+    assert.doesNotMatch(await page.locator('#seller-result').textContent(), /mounjaro/i);
+    assert.equal(await page.locator('#danger').isVisible(), true);
+  } finally { await page.close(); }
+});
+
+test('without an AI reader the screenshot falls back to text recognition', async () => {
+  const page = await browser.newPage({ locale: 'it-IT' });
+  try {
+    await page.route('**/api/extract', route => route.fulfill({ status: 503, json: { error: 'config' } }));
+    await page.route('**/api/ocr', route => route.fulfill({ json: { facts: { transcript: 'Amoxicillina 1 g 12 compresse 19 € senza ricetta www.farmacia-nebbia.example' }, provider: 'ocr' } }));
+    await page.goto(`${base}/seller-check.html`);
+    await page.setInputFiles('#shot-input', join(root, '..', 'tools', 'test-fixtures', 'ocr', 'chat-papa-mounjaro.png'));
+    await page.waitForSelector('#seller-result:not([hidden])', { timeout: 20000 });
+    assert.match(await page.locator('#shot-status').textContent(), /riconoscimento del testo/);
+    assert.equal(await page.locator('#seller-result').getAttribute('data-verdict'), 'red');
   } finally { await page.close(); }
 });

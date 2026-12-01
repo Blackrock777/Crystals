@@ -18,6 +18,8 @@ let capture = false;
 let reply = '';
 let captureNote = null;
 let siteFromText = false;
+// Medicine names the screenshot reader listed; they join the text check.
+let shotProducts = [];
 
 // The note above the form after a right-click, in the current language.
 function showCaptureNote() {
@@ -158,6 +160,10 @@ function showResult(result, focus) {
   byId('verdict-label').textContent = t('verdict.' + result.verdict);
   byId('outcome-title').textContent = result.reason;
   byId('outcome-detail').textContent = result.action;
+  byId('danger').textContent = result.danger || '';
+  byId('danger').hidden = !result.danger;
+  byId('listen').hidden = !('speechSynthesis' in window) || result.verdict === 'info';
+  stopSpeaking();
   siteFromText = Boolean(result.siteFromText);
   showSiteEvidence(result.site);
 
@@ -167,7 +173,7 @@ function showResult(result, focus) {
   byId('offer-checks').hidden = checks.length === 0;
   byId('signal-list').replaceChildren(...result.signals.map(listItem));
   const signals = byId('signals');
-  signals.open = false;
+  signals.open = result.signals.length > 0;
   signals.hidden = result.signals.length === 0;
   byId('source-note').textContent = result.sourceNote;
   byId('source-note').hidden = !result.sourceNote;
@@ -196,7 +202,7 @@ function showResult(result, focus) {
 async function check(focus = true) {
   resetResult();
   const current = revision;
-  const input = { seller: seller.value, opened: opened.value, badge: badge.value, offerText: offerText.value, demo, capture, lang: i18n.lang };
+  const input = { seller: seller.value, opened: opened.value, badge: badge.value, offerText: offerText.value, products: shotProducts, demo, capture, lang: i18n.lang };
   const initial = api.checkOffer({ ...input, register: demo ? api.demoRegister : null });
   if (initial.error) {
     feedback(t('error.' + initial.error));
@@ -239,6 +245,8 @@ for (const button of document.querySelectorAll('[data-example]')) {
 
 byId('reset-demo').addEventListener('click', () => {
   demo = false;
+  shotProducts = [];
+  byId('shot-status').hidden = true;
   form.reset();
   byId('offer-field').open = false;
   byId('extra-addresses').open = false;
@@ -370,3 +378,128 @@ byId('tile-examples').addEventListener('click', event => {
   examples.scrollIntoView({ block: 'center', behavior: 'smooth' });
   examples.querySelector('summary').focus();
 });
+
+// ---- Read aloud ----------------------------------------------------------------
+function stopSpeaking() {
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  byId('listen').setAttribute('aria-pressed', 'false');
+}
+byId('listen').addEventListener('click', () => {
+  if (speechSynthesis.speaking) { stopSpeaking(); return; }
+  const text = [byId('verdict-label').textContent, byId('outcome-title').textContent, byId('outcome-detail').textContent, byId('danger').textContent]
+    .filter(Boolean).join('. ');
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = i18n.lang === 'it' ? 'it-IT' : 'en-GB';
+  const voices = speechSynthesis.getVoices();
+  u.voice = voices.find(v => v.lang === u.lang) || voices.find(v => v.lang.startsWith(u.lang.slice(0, 2))) || null;
+  u.rate = 0.95;
+  u.onend = () => byId('listen').setAttribute('aria-pressed', 'false');
+  byId('listen').setAttribute('aria-pressed', 'true');
+  speechSynthesis.speak(u);
+});
+
+// ---- Screenshot of an ad ---------------------------------------------------------
+// The image is read into facts (text, addresses, medicine names, phrases). Reading never
+// decides: the facts go through the same official checks as a pasted message.
+// 1. /api/extract: a vision model (Claude) instructed to transcribe, never to judge;
+// 2. /api/ocr: text recognition on the server; 3. text recognition on this device.
+const shotStatus = message => {
+  const box = byId('shot-status');
+  box.textContent = message;
+  box.hidden = !message;
+};
+
+async function imageToJpeg(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, canvas.width, canvas.height);
+  g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return { canvas, data: canvas.toDataURL('image/jpeg', 0.88).split(',')[1] };
+}
+
+async function postJson(path, body, ms) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const response = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: controller.signal });
+    if (!response.ok) throw new Error('status ' + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+function loadScript(src) {
+  return new Promise((ok, fail) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = fail; document.head.append(el); });
+}
+let ocrLoad = null;
+async function readOnDevice(canvas) {
+  ocrLoad ??= Promise.all([loadScript('./ocr/reader.js'), loadScript('./ocr/offline.js')]).catch(error => { ocrLoad = null; throw error; });
+  await ocrLoad;
+  const blobUrl = URL.createObjectURL(new Blob([globalThis.offlineOcr.worker], { type: 'text/javascript' }));
+  const model = Uint8Array.from(atob(globalThis.offlineOcr.model), c => c.charCodeAt(0));
+  let worker;
+  try {
+    worker = await globalThis.Tesseract.createWorker([{ code: 'eng', data: model }], 1, { workerPath: blobUrl, workerBlobURL: false, cacheMethod: 'none', errorHandler: () => {} });
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
+    const result = await worker.recognize(canvas);
+    return result.data.text || '';
+  } finally {
+    if (worker) await worker.terminate();
+    URL.revokeObjectURL(blobUrl);
+  }
+}
+
+async function readScreenshot(file) {
+  const { canvas, data } = await imageToJpeg(file);
+  const body = { image: data, mediaType: 'image/jpeg' };
+  if (/^https?:$/.test(location.protocol)) {
+    try {
+      const { facts } = await postJson('./api/extract', body, 60000);
+      if (facts) return { facts, by: 'ai' };
+    } catch { /* no AI reader on this server: try text recognition */ }
+    try {
+      const { facts } = await postJson('./api/ocr', body, 60000);
+      if (facts?.transcript) return { facts, by: 'ocr' };
+    } catch { /* no server: read on this device */ }
+  }
+  return { facts: { transcript: await readOnDevice(canvas) }, by: 'ocr' };
+}
+
+// Puts what was read into the form, so the person sees it and can correct it.
+function applyFacts(facts) {
+  const sites = (facts.domains || []).filter(d => typeof d === 'string' && d.includes('.'));
+  const transcript = String(facts.transcript || '').trim();
+  shotProducts = Array.isArray(facts.products) ? facts.products.filter(p => typeof p === 'string').slice(0, 10) : [];
+  seller.value = sites.length === 1 ? sites[0] : '';
+  opened.value = '';
+  badge.value = '';
+  offerText.value = transcript.slice(0, 12000);
+  byId('offer-field').open = Boolean(transcript);
+  return Boolean(transcript || sites.length || shotProducts.length);
+}
+
+byId('shot-input').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  demo = false;
+  capture = false;
+  document.body.classList.remove('captured');
+  modeNote('');
+  resetResult();
+  shotStatus(t('shot.reading'));
+  try {
+    const { facts, by } = await readScreenshot(file);
+    if (facts.relevant === false || !applyFacts(facts)) { shotStatus(t('shot.nothing')); return; }
+    shotStatus(by === 'ai' ? t('shot.readAi') + ' ' + t('shot.privacy') : t('shot.readOcr'));
+    await check(true);
+  } catch {
+    shotStatus(t('shot.error'));
+  }
+});
+// Inside the extension there is no server to read images with.
+if (location.protocol === 'chrome-extension:') byId('shot-row').hidden = true;

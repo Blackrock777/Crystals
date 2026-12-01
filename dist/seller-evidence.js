@@ -197,19 +197,22 @@
       },
       check: {
         unauthorised: 'Contiene una sostanza non autorizzata in Italia',
-        ingredient: i => `Principio attivo ${i}`,
-        unnamed: 'Il medicinale citato',
-        rx: l => `${l}: serve la ricetta (AIFA)`,
-        mixed: l => `${l}: alcune confezioni richiedono la ricetta (AIFA)`,
-        otc: l => `${l}: senza obbligo di ricetta (AIFA)`
+        ingredient: i => `Il medicinale indicato (principio attivo: ${i})`,
+        unnamed: 'Il medicinale indicato',
+        rx: l => `${l} si compra solo con la ricetta del medico`,
+        mixed: l => `${l}: alcune confezioni si comprano senza ricetta, altre solo con la ricetta`,
+        otc: l => `${l} si può comprare senza ricetta`
       },
+      danger: 'I farmaci venduti fuori dai canali autorizzati possono essere falsi: dentro può esserci un’altra sostanza, la dose sbagliata o niente.',
+      familyEnd: { red: 'Ne parliamo?', amber: 'Meglio controllare prima di comprare.', green: '', info: '' },
+      noOpen: '(non aprirlo)',
       demo: 'Esempio inventato con un registro simulato.',
       registerDate: d => `Elenco del Ministero della Salute aggiornato al ${d}.`,
       aifaDate: d => `Banca dati AIFA aggiornata al ${d}.`,
       opened: h => `Il link apre ${h}.`,
       linked: h => `Il logo porta alla scheda di ${h}.`,
       demoFamily: 'Esempio di prova.',
-      checkedSite: h => `Ho controllato ${h} con il clic giusto.`,
+      checkedSite: h => `Ho controllato il sito ${h} con il clic giusto.`,
       checkedOffer: 'Ho controllato l’offerta con il clic giusto.',
       aifaLink: 'Banca dati AIFA', directoryLink: 'Elenco ufficiale'
     },
@@ -251,19 +254,22 @@
       },
       check: {
         unauthorised: 'Contains a substance not authorised in Italy',
-        ingredient: i => `Active ingredient ${i}`,
+        ingredient: i => `The medicine mentioned (active ingredient: ${i})`,
         unnamed: 'The medicine mentioned',
-        rx: l => `${l}: prescription needed (AIFA)`,
-        mixed: l => `${l}: some packs need a prescription (AIFA)`,
-        otc: l => `${l}: no prescription needed (AIFA)`
+        rx: l => `${l} can only be bought with a doctor’s prescription`,
+        mixed: l => `${l}: some packs need no prescription, others do`,
+        otc: l => `${l} can be bought without a prescription`
       },
+      danger: 'Medicines sold outside authorised channels can be fake: they may contain another substance, the wrong dose or nothing at all.',
+      familyEnd: { red: 'Shall we talk about it?', amber: 'Better to check before buying.', green: '', info: '' },
+      noOpen: '(don’t open it)',
       demo: 'Made-up example with a simulated register.',
       registerDate: d => `Ministry of Health register as of ${d}.`,
       aifaDate: d => `AIFA database as of ${d}.`,
       opened: h => `The link opens ${h}.`,
       linked: h => `The logo opens the entry of ${h}.`,
       demoFamily: 'Test example.',
-      checkedSite: h => `I checked ${h} with Il Clic Giusto.`,
+      checkedSite: h => `I checked the site ${h} with Il Clic Giusto.`,
       checkedOffer: 'I checked the offer with Il Clic Giusto.',
       aifaLink: 'AIFA database', directoryLink: 'Official register'
     }
@@ -279,11 +285,13 @@
   // phrases, domain age and other heuristics are listed as signals and never decide it.
   function offerVerdict(site, restriction, offerUnavailable, L, found = {}) {
     const v = L.verdict;
-    if (restriction) return ['red', ...(restriction.unauthorised ? v.unauthorised : v.prescription)];
-    if (site?.platform && site.badgeState !== 'different') return ['amber', ...v.platform[site.platform]];
+    // When both the seller and the medicine fail, the seller leads: it is the reason not to
+    // buy here. The medicine finding stays in the reasons below.
     if (site?.badgeState === 'different') return ['red', ...v.different];
-    if (site?.similar?.strong) return ['red', ...v.imitation(site.similar.domain)];
-    if (site?.listing === 'missing') return ['red', ...v.missing];
+    if (site?.similar?.strong && !site.platform) return ['red', ...v.imitation(site.similar.domain)];
+    if (site?.listing === 'missing' && !site.platform) return ['red', ...v.missing];
+    if (restriction) return ['red', ...(restriction.unauthorised ? v.unauthorised : v.prescription)];
+    if (site?.platform) return ['amber', ...v.platform[site.platform]];
     if (found.rx) return ['amber', ...v.rxMentioned];
     if (site?.destinationChanged) return ['amber', ...v.redirected];
     // An exact match with a registered address is the official fact. The EU logo only adds
@@ -295,7 +303,7 @@
     if (site?.listing === 'listed') return ['amber', ...v.listed];
     if (site?.listing === 'unavailable') return ['amber', ...v.unavailable];
     if (!site && found.medicine) return ['amber', ...v.needSite];
-    return ['amber', ...v.offer];
+    return ['info', ...v.offer];
   }
 
   // Medicine findings in plain words, by active ingredient: never a trade name.
@@ -320,7 +328,7 @@
     return checks.slice(0, 3);
   }
 
-  function checkOffer({ seller = '', opened = '', badge = '', offerText = '', register, medicines, demo = false, capture = false, lang = 'it' }) {
+  function checkOffer({ seller = '', opened = '', badge = '', offerText = '', products: readProducts = [], register, medicines, demo = false, capture = false, lang = 'it' }) {
     const L = TEXT[lang] || TEXT.it;
     const IT = TEXT.it;
     const message = seller.trim();
@@ -345,7 +353,12 @@
       ? checkSeller({ seller: website || opened, opened: website ? opened : '', badge, register, demo }) : null;
     if (site?.error) return site;
     const text = [message && (message !== website || /\s/u.test(message)) ? message : '', offerText.trim()].filter(Boolean).join('\n');
-    const offer = text ? engine.analyse({ facts: { text }, medicines }) : null;
+    // Names listed by the screenshot reader, and, in a short typed question such as
+    // "serve la ricetta per la tachipirina?", a medicine name on its own.
+    const shortText = text && text.split(/\s+/).length <= 10;
+    const looseNames = shortText && medicines ? engine.findProducts(text, medicines, [], { loose: true }).map(p => p.key) : [];
+    const names = [...new Set([...readProducts.filter(n => typeof n === 'string').slice(0, 10), ...looseNames])];
+    const offer = text || names.length ? engine.analyse({ facts: { text, products: names }, medicines }) : null;
     const retold = !capture && purchaseHistory.test(text);
     const offeredRx = (offer?.facts.products || []).find(p => p.rxOnly && (offer.facts.offered || []).includes(p.key));
     const offeredUnauth = offer?.facts.offer && (offer.facts.products || []).find(p => p.unauthorised);
@@ -372,36 +385,43 @@
     const sourceNote = sourceNoteIn(L);
     // Addresses are written with [.] so a messaging app does not turn them into links.
     const addressText = host => host.replaceAll('.', '[.]');
-    const officialUrl = restriction || !site ? aifa : site.officialUrl;
+    const officialUrl = site && !site.platform ? site.officialUrl : aifa;
+    const shownHost = host => verdict === 'red' ? `${addressText(host)} ${L.noOpen}` : host;
     const familyMessage = [
       demo ? L.demoFamily : '',
-      site ? L.checkedSite(addressText(site.host)) : L.checkedOffer,
+      site ? L.checkedSite(shownHost(site.host)) : L.checkedOffer,
       `${reason}.`,
-      site?.destinationChanged ? L.opened(addressText(site.openedHost)) : '',
-      site?.badgeState === 'different' && site.entryHosts.length ? L.linked(site.entryHosts.map(addressText).join(', ')) : '',
-      action, sourceNote
+      site?.destinationChanged ? L.opened(shownHost(site.openedHost)) : '',
+      site?.badgeState === 'different' && site.entryHosts.length ? L.linked(site.entryHosts.join(', ')) : '',
+      action, L.familyEnd[verdict]
     ].filter(Boolean).join(' ') + `\n\n${officialUrl === aifa ? L.aifaLink : L.directoryLink}: ${officialUrl === aifa ? aifa : directory}`;
+    const danger = verdict === 'red' ? L.danger : '';
     const pharmacistNote = [
       'Buongiorno, ho ricevuto questa offerta di un medicinale e vorrei un suo parere prima di acquistare.',
       checkedHost ? `Sito: ${checkedHost}` : '',
       checksIt.length ? checksIt.map(c => `- ${c.title}`).join('\n') : '',
       `Esito del controllo: ${reasonIt}.`,
-      'Posso acquistarlo in sicurezza o serve la ricetta del medico?'
+      found.rx ? 'Il medico me lo può prescrivere? Ci sono alternative?' : 'Si può comprare senza ricetta? Dove lo posso comprare in sicurezza?'
     ].filter(Boolean).join('\n');
     const reportEmail = verdict === 'red' && !demo ? {
       to: engine.reportAddress,
       subject: restriction ? 'Segnalazione: possibile vendita online di un medicinale con ricetta' : 'Segnalazione: sito che vende medicinali e non risulta nell’elenco ufficiale',
       body: [
         'Buongiorno, segnalo un’offerta online di medicinali da verificare.',
+        `Data e ora del controllo: ${new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' })}`,
         checkedHost ? `Indirizzo: ${checkedHost}` : '',
+        site?.via ? `Link ricevuto tramite: ${site.via}` : '',
+        site?.openedHost && site.destinationChanged ? `Indirizzo indicato nel messaggio: ${site.host}` : '',
+        site?.badgeHost || site?.entryHosts?.length ? `Logo europeo sul sito: ${site.badgeState === 'different' ? 'rimanda alla scheda di ' + site.entryHosts.join(', ') : site.badgeState}` : '',
         `Esito del controllo: ${reasonIt}.`,
         checksIt.filter(c => c.status === 'fail').map(c => c.title).join('\n'),
         sourceNoteIn(IT),
-        'Allego il link originale e uno screenshot dell’offerta:'
+        'Allego il link originale e uno screenshot dell’offerta:',
+        '(Segnalazione preparata con Il Clic Giusto, che confronta il sito con l’elenco del Ministero della Salute e la banca dati AIFA.)'
       ].filter(Boolean).join('\n\n')
     } : null;
     return { site, siteFromText, hasOffer: Boolean(text), offerUnavailable, verdict, reason, action, checks, signals, sourceNote,
-      registerDate, familyMessage, pharmacistNote, reportEmail, officialUrl, lang: TEXT[lang] ? lang : 'it' };
+      registerDate, familyMessage, pharmacistNote, reportEmail, officialUrl, danger, lang: TEXT[lang] ? lang : 'it' };
   }
 
   const samples = Object.freeze({

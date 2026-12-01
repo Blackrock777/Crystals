@@ -16,6 +16,21 @@ The colour comes only from official facts. Warning phrases ("solo oggi", "spediz
 
 Findings name the active ingredient, never a trade name. Every result shows the data dates, a message to send to the family, a note for the pharmacist and, when red, a pre-filled report to AIFA. Emergencies: 112.
 
+## Screenshots of ads (AI reads, the law decides)
+
+On the web app, **Carica lo screenshot di un annuncio** takes a screenshot from Instagram, TikTok or WhatsApp.
+1. A vision model (Claude, `server/extract.mjs`) transcribes what is visible: text, website addresses, medicine names, pressure phrases. It is told never to judge, and private names and phone numbers are masked.
+2. Without an AI key, the server's own text recognition reads it (`server/ocr.mjs`); without a server, text recognition runs on the device.
+3. What was read goes into the form, where the person can see and correct it, and then through the same official checks as a pasted message. The model never decides the colour.
+
+The image is sent to the server only to read it and is not stored. To turn on the AI reader, start the server with a key:
+
+```bash
+ANTHROPIC_API_KEY=sk-ant-... npm start      # then open http://localhost:8080
+```
+
+On Render, set `ANTHROPIC_API_KEY` in the service's environment. Results never show trade names, only active ingredients: a test runs 300 real trade names through the check and fails if any appears.
+
 ## Chrome extension
 
 ```bash
